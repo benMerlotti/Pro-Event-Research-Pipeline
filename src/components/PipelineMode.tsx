@@ -3,7 +3,7 @@ import { SavedEvent, ResponseOutcome } from '@/src/types';
 import { useFirebase } from './FirebaseProvider';
 import { db } from '@/src/lib/firebase';
 import { collection, query, onSnapshot, doc, updateDoc, deleteDoc, getDocs, where, addDoc, serverTimestamp } from 'firebase/firestore';
-import { isLeadMatch, normalizeName, normalizeDomain } from '@/src/lib/leadMatching';
+import { isLeadMatch, normalizeName, normalizeDomain, isEventShowDatePassed } from '@/src/lib/leadMatching';
 import { 
   ChevronRight,
   MoreHorizontal,
@@ -27,6 +27,7 @@ import {
   X,
   RotateCcw,
   Archive,
+  Crown,
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -37,9 +38,10 @@ interface PipelineModeProps {
 }
 
 const STAGES = [
-  { id: 'Initial',   label: 'Not Started', icon: Clock,         color: 'text-gray-400' },
-  { id: 'Contacted', label: 'Contacted',   icon: Mail,          color: 'text-blue-400' },
-  { id: 'Responded', label: 'Responded',   icon: MessageSquare, color: 'text-yellow-400' },
+  { id: 'Initial',   label: 'Not Started',   icon: Clock,         color: 'text-gray-400' },
+  { id: 'Contacted', label: 'Contacted',     icon: Mail,          color: 'text-blue-400' },
+  { id: 'Responded', label: 'Responded',     icon: MessageSquare, color: 'text-yellow-400' },
+  { id: 'Sold',      label: 'Sold (Client)', icon: CheckCircle2,  color: 'text-emerald-400' },
 ];
 
 const PipelineMode: React.FC<PipelineModeProps> = ({ activeProjectId }) => {
@@ -308,7 +310,7 @@ const PipelineMode: React.FC<PipelineModeProps> = ({ activeProjectId }) => {
         ...doc.data(),
         eventId: doc.id, 
         docId: doc.id
-      } as SavedEvent));
+      } as unknown as SavedEvent));
       setEvents(evs);
     });
     return () => unsubscribe();
@@ -334,11 +336,24 @@ const PipelineMode: React.FC<PipelineModeProps> = ({ activeProjectId }) => {
 
   const updateStatus = async (eventId: string, newStatus: SavedEvent['status']) => {
     if (!user || !activeProjectId) return;
+    const isSold = newStatus === 'Sold';
     try {
       const eventRef = doc(db, 'users', user.uid, 'projects', activeProjectId, 'events', eventId);
       // Leaving Responded clears any prior responseOutcome
       const fields: any = { status: newStatus };
       if (newStatus !== 'Responded') fields.responseOutcome = null;
+
+      if (isSold) {
+        fields.isClient = true;
+        fields.soldAt = serverTimestamp();
+        fields.accountManagerId = user.uid;
+        fields.accountManagerName = user.displayName || user.email || 'Account Manager';
+        fields.accountManagerEmail = user.email || '';
+      } else {
+        fields.isClient = false;
+        fields.soldAt = null;
+      }
+
       await updateDoc(eventRef, fields);
     } catch (e) {
       console.error('Failed to update pipeline status:', e);
@@ -346,7 +361,21 @@ const PipelineMode: React.FC<PipelineModeProps> = ({ activeProjectId }) => {
     }
     const event = events.find(e => e.eventId === eventId);
     if (event) {
-      const syncFields: any = { status: newStatus, responseOutcome: newStatus !== 'Responded' ? null : event.responseOutcome ?? null };
+      const syncFields: any = { 
+        status: newStatus, 
+        responseOutcome: newStatus !== 'Responded' ? null : event.responseOutcome ?? null,
+        eventDate: event.date || '',
+        isSold,
+        isClient: isSold,
+      };
+      if (isSold) {
+        syncFields.soldAt = serverTimestamp();
+        syncFields.accountManagerId = user.uid;
+        syncFields.accountManagerName = user.displayName || user.email || 'Account Manager';
+        syncFields.accountManagerEmail = user.email || '';
+      } else {
+        syncFields.soldAt = null;
+      }
       // Stamp when a lead is contacted so the weekly leaderboard can count it.
       if (newStatus === 'Contacted') syncFields.contactedAt = serverTimestamp();
       await syncClaimedLeadStatus(event, syncFields);

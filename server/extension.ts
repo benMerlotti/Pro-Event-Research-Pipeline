@@ -260,7 +260,7 @@ Contact: ${contactName || "the organizer"}
 Email:
 ${interpolated}`;
         const response = await ai.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: "gemini-3.8-flash",
           contents: prompt,
         });
         const text = response.text?.trim();

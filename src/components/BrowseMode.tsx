@@ -31,6 +31,8 @@ import {
   ShieldAlert,
   AlertTriangle,
   ChevronDown,
+  BarChart3,
+  Crown,
 } from 'lucide-react';
 import { Mode, ClaimedLead } from '@/src/types';
 import { isLeadMatch, normalizeDomain, normalizeName, isClaimExpired } from '@/src/lib/leadMatching';
@@ -44,6 +46,16 @@ interface BrowseResult {
   eventName: string;
   website: string;
   servicesOffered: string;
+  sectorCategory?: string;
+  city?: string;
+  eventDate?: string;
+  date?: string;
+  location?: string;
+  estimatedAttendance?: string;
+  category?: string;
+  attendance?: string;
+  eventSize?: string;
+  isAttendanceEstimated?: boolean;
   isSandbox?: boolean;
 }
 
@@ -244,6 +256,13 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [simulationMode, setSimulationMode] = useState<boolean>(() => localStorage.getItem('research_sim_mode') === 'true');
   const [claimedLeads, setClaimedLeads] = useState<ClaimedLead[]>([]);
+  const [hideClaimedLeads, setHideClaimedLeads] = useState<boolean>(() => {
+    const stored = localStorage.getItem('hide_claimed_leads');
+    return stored !== null ? stored === 'true' : true;
+  });
+  const [sortBy, setSortBy] = useState<'default' | 'az' | 'attendance' | 'date'>('default');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [animatingClaims, setAnimatingClaims] = useState<Record<string, 'glow' | 'slide'>>({});
 
   const [browseSubTab, setBrowseSubTab] = useState<'discover' | 'manual' | 'import'>('discover');
   const [manualName, setManualName] = useState('');
@@ -314,35 +333,38 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
           const svcLabel = servicesOffered ? ` supporting ${servicesOffered}` : "";
           const locLabel = location ? ` in ${location}` : "";
           mockResults = [
-            { eventName: "Elite Expo Designs", website: "https://www.freeman.com", servicesOffered: `Premier event vendor${catLabel}${svcLabel}${locLabel}. Specialized in custom structural booths, high-end projection scaling, and regional compliance.` },
-            { eventName: "Apex Production Group", website: "https://www.ges.com", servicesOffered: `Full-service event agency${locLabel} specializing in industrial tradeshows, interactive digital overlays, and premium staging.` },
-            { eventName: "Vanguard Event Logistics", website: "https://www.hargroveinc.com", servicesOffered: `Global transport, modular structures, and fast-track custom fabrication layouts${catLabel}${locLabel}.` },
-            { eventName: "NextGen Event Tech", website: "https://www.skyline.com", servicesOffered: `Advanced event tech, custom lightboxes, mobile tracking hubs, and immersive high-fidelity sound layouts${svcLabel}.` },
-            { eventName: "Beacon Staffing Solutions", website: "https://www.shepardes.com", servicesOffered: `Qualified brand ambassadors, technical production supervisors, and hosts${locLabel} for custom sectors.` },
-            { eventName: "Stellar Creative Spaces", website: "https://www.czarnowski.com", servicesOffered: `Award-winning brand architecture, pop-up structures, and immersive spatial experience setups.` },
-            { eventName: "Matrix AV & Lighting", website: "https://www.wearesparks.com", servicesOffered: `Professional video scaling, audio engineering, smart lighting rigs, and dynamic projection mapping.` },
-            { eventName: "Infinity Exhibitor Hub", website: "https://www.derse.com", servicesOffered: `Convenient modular displays, fabric backdrops, signage printing, and physical logistics setup.` },
-            { eventName: "Nexus Brand Activations", website: "https://www.impact-xm.com", servicesOffered: `Experiential product launches, luxury goods display design, and corporate presentations support.` },
-            { eventName: "SafeGuard Compliance", website: "https://www.nimlok.com", servicesOffered: `Workplace and venue safety advisors, health compliance officers, and electrical verification experts.` }
+            { eventName: "Elite Expo Designs", website: "https://www.freeman.com", servicesOffered: `Premier event vendor${catLabel}${svcLabel}${locLabel}. Specialized in custom structural booths, high-end projection scaling, and regional compliance.`, sectorCategory: category || "Exhibit Build & Fabrication", city: location || "Dallas, TX", eventDate: "Year-Round", estimatedAttendance: "Large-Scale (10,000+)", isAttendanceEstimated: true },
+            { eventName: "Apex Production Group", website: "https://www.ges.com", servicesOffered: `Full-service event agency${locLabel} specializing in industrial tradeshows, interactive digital overlays, and premium staging.`, sectorCategory: category || "Audio-Visual Production", city: location || "Las Vegas, NV", eventDate: "Year-Round", estimatedAttendance: "5,000 - 50,000", isAttendanceEstimated: true },
+            { eventName: "Vanguard Event Logistics", website: "https://www.hargroveinc.com", servicesOffered: `Global transport, modular structures, and fast-track custom fabrication layouts${catLabel}${locLabel}.`, sectorCategory: category || "Event Logistics & Freight", city: location || "Lanham, MD", eventDate: "Year-Round", estimatedAttendance: "All Event Sizes", isAttendanceEstimated: true },
+            { eventName: "NextGen Event Tech", website: "https://www.skyline.com", servicesOffered: `Advanced event tech, custom lightboxes, mobile tracking hubs, and immersive high-fidelity sound layouts${svcLabel}.`, sectorCategory: category || "Event Technology & Software", city: location || "Eagan, MN", eventDate: "Year-Round", estimatedAttendance: "2,000 - 25,000", isAttendanceEstimated: true },
+            { eventName: "Beacon Staffing Solutions", website: "https://www.shepardes.com", servicesOffered: `Qualified brand ambassadors, technical production supervisors, and hosts${locLabel} for custom sectors.`, sectorCategory: category || "Event Staffing & Security", city: location || "Atlanta, GA", eventDate: "Year-Round", estimatedAttendance: "1,000 - 50,000", isAttendanceEstimated: true },
+            { eventName: "Stellar Creative Spaces", website: "https://www.czarnowski.com", servicesOffered: `Award-winning brand architecture, pop-up structures, and immersive spatial experience setups.`, sectorCategory: category || "Brand Architecture & Design", city: location || "Chicago, IL", eventDate: "Year-Round", estimatedAttendance: "5,000 - 75,000", isAttendanceEstimated: true },
+            { eventName: "Matrix AV & Lighting", website: "https://www.wearesparks.com", servicesOffered: `Professional video scaling, audio engineering, smart lighting rigs, and dynamic projection mapping.`, sectorCategory: category || "Lighting & Sound Engineering", city: location || "Philadelphia, PA", eventDate: "Year-Round", estimatedAttendance: "3,000 - 30,000", isAttendanceEstimated: true },
+            { eventName: "Infinity Exhibitor Hub", website: "https://www.derse.com", servicesOffered: `Convenient modular displays, fabric backdrops, signage printing, and physical logistics setup.`, sectorCategory: category || "Modular Displays & Print", city: location || "Milwaukee, WI", eventDate: "Year-Round", estimatedAttendance: "All Event Sizes", isAttendanceEstimated: true },
+            { eventName: "Nexus Brand Activations", website: "https://www.impact-xm.com", servicesOffered: `Experiential product launches, luxury goods display design, and corporate presentations support.`, sectorCategory: category || "Experiential Activations", city: location || "Dayton, NJ", eventDate: "Year-Round", estimatedAttendance: "500 - 15,000", isAttendanceEstimated: true },
+            { eventName: "SafeGuard Compliance", website: "https://www.nimlok.com", servicesOffered: `Workplace and venue safety advisors, health compliance officers, and electrical verification experts.`, sectorCategory: category || "Safety & Compliance", city: location || "Woodridge, IL", eventDate: "Year-Round", estimatedAttendance: "All Event Sizes", isAttendanceEstimated: true }
           ];
         } else {
           const catLabel = category ? ` (${category})` : "";
           const typeLabel = eventType ? eventType : "Convention";
           const locLabel = location ? ` at ${location}` : " Event Hub";
-          const attLabel = `Target attendance: ${minAttendance.toLocaleString()} - ${maxAttendance.toLocaleString()}`;
+          const defaultEventCity = location || "Las Vegas, NV";
+          const defaultEventDate = (startDate && endDate) ? `${startDate} - ${endDate}` : (startDate || endDate || "Fall 2026");
+          const attRange = `${minAttendance.toLocaleString()} - ${maxAttendance.toLocaleString()} attendees`;
+          const attLabel = `Target attendance: ${attRange}`;
           const dateDesc = (startDate || endDate) ? `Scheduled for ${startDate || 'soon'} to ${endDate || 'future'}` : "Annual Meeting";
           
           mockResults = [
-            { eventName: `Global Tech & ${typeLabel}${catLabel}`, website: "https://www.ces.tech", servicesOffered: `Keynote innovation, expert speaker panels, deep dive research labs, and B2B matchmaking. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `National Sector Summit ${typeLabel}`, website: "https://www.rsaconference.com", servicesOffered: `Regional focus, trade exhibition aisles, technology previews, and collaborative partner networks. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Industry Leadership Forum`, website: "https://aws.amazon.com/reinvent/", servicesOffered: `Executive networking dinners, corporate strategy workshops, venture presentation opportunities. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `International Tradeshow Expo`, website: "https://www.sxsw.com", servicesOffered: `Consumer displays, hands-on product demonstrations, global product launches, and press galas. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Next-Gen Innovation Pavilion`, website: "https://www.mwcbarcelona.com", servicesOffered: `Startup showcase arenas, interactive gaming/tech zone, public demonstration stages. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Pioneer Development Congress`, website: "https://www.gartner.com", servicesOffered: `Technical bootcamps, developer sandboxes, hackathon arenas, and product architect consultations. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Synergy Corporate Tradeshow`, website: "https://www.salesforce.com/dreamforce/", servicesOffered: `Sales pipeline coaching, lead generation hubs, brand activations, and modular supplier layouts. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Alliance Annual Workshop`, website: "https://www.inbound.com", servicesOffered: `Peer-to-peer mentoring groups, interactive hands-on skill workshops, and certifications. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Apex Commerce & Tradeshow`, website: "https://www.shopify.com", servicesOffered: `Retail strategy summits, e-commerce integration hubs, logistics optimization roundtables. ${attLabel}. ${dateDesc}${locLabel}.` },
-            { eventName: `Horizon Climate & Resource Expo`, website: "https://www.epa.gov", servicesOffered: `Sustainability focus workshops, green technology showcases, and environmental policy panels. ${attLabel}. ${dateDesc}${locLabel}.` }
+            { eventName: `Global Tech & ${typeLabel}${catLabel}`, website: "https://www.ces.tech", servicesOffered: `Keynote innovation, expert speaker panels, deep dive research labs, and B2B matchmaking. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Technology & Electronics", city: defaultEventCity, eventDate: defaultEventDate, estimatedAttendance: "115,000", isAttendanceEstimated: false },
+            { eventName: `National Sector Summit ${typeLabel}`, website: "https://www.rsaconference.com", servicesOffered: `Regional focus, trade exhibition aisles, technology previews, and collaborative partner networks. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Cybersecurity & IT", city: location || "San Francisco, CA", eventDate: defaultEventDate, estimatedAttendance: "45,000", isAttendanceEstimated: false },
+            { eventName: `Industry Leadership Forum`, website: "https://aws.amazon.com/reinvent/", servicesOffered: `Executive networking dinners, corporate strategy workshops, venture presentation opportunities. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Cloud & Enterprise Software", city: location || "Las Vegas, NV", eventDate: defaultEventDate, estimatedAttendance: "65,000", isAttendanceEstimated: false },
+            { eventName: `International Tradeshow Expo`, website: "https://www.sxsw.com", servicesOffered: `Consumer displays, hands-on product demonstrations, global product launches, and press galas. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Media, Music & Culture", city: location || "Austin, TX", eventDate: defaultEventDate, estimatedAttendance: "70,000", isAttendanceEstimated: false },
+            { eventName: `Next-Gen Innovation Pavilion`, website: "https://www.mwcbarcelona.com", servicesOffered: `Startup showcase arenas, interactive gaming/tech zone, public demonstration stages. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Telecommunications & Mobile", city: location || "Barcelona, Spain", eventDate: defaultEventDate, estimatedAttendance: "88,000", isAttendanceEstimated: false },
+            { eventName: `Pioneer Development Congress`, website: "https://www.gartner.com", servicesOffered: `Technical bootcamps, developer sandboxes, hackathon arenas, and product architect consultations. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Software Engineering", city: location || "Orlando, FL", eventDate: defaultEventDate, estimatedAttendance: "9,000", isAttendanceEstimated: false },
+            { eventName: `Synergy Corporate Tradeshow`, website: "https://www.salesforce.com/dreamforce/", servicesOffered: `Sales pipeline coaching, lead generation hubs, brand activations, and modular supplier layouts. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "CRM & Sales Enterprise", city: location || "San Francisco, CA", eventDate: defaultEventDate, estimatedAttendance: "40,000", isAttendanceEstimated: false },
+            { eventName: `Alliance Annual Workshop`, website: "https://www.inbound.com", servicesOffered: `Peer-to-peer mentoring groups, interactive hands-on skill workshops, and certifications. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Marketing & Customer Growth", city: location || "Boston, MA", eventDate: defaultEventDate, estimatedAttendance: "11,000", isAttendanceEstimated: false },
+            { eventName: `Apex Commerce & Tradeshow`, website: "https://www.shopify.com", servicesOffered: `Retail strategy summits, e-commerce integration hubs, logistics optimization roundtables. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Retail & E-Commerce", city: location || "New York, NY", eventDate: defaultEventDate, estimatedAttendance: "18,000", isAttendanceEstimated: false },
+            { eventName: `Horizon Climate & Resource Expo`, website: "https://www.epa.gov", servicesOffered: `Sustainability focus workshops, green technology showcases, and environmental policy panels. ${attLabel}. ${dateDesc}${locLabel}.`, sectorCategory: category || "Energy & Environment", city: location || "Denver, CO", eventDate: defaultEventDate, estimatedAttendance: "12,500", isAttendanceEstimated: false }
           ];
         }
 
@@ -451,6 +473,22 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
         console.error("Failed to unclaim lead:", err);
       }
     } else {
+      // If hideClaimedLeads is active, initiate the orange glow and slide-out animation sequence
+      const itemKey = normalizeName(item.eventName);
+      if (hideClaimedLeads) {
+        setAnimatingClaims(prev => ({ ...prev, [itemKey]: 'glow' }));
+        setTimeout(() => {
+          setAnimatingClaims(prev => ({ ...prev, [itemKey]: 'slide' }));
+        }, 320);
+        setTimeout(() => {
+          setAnimatingClaims(prev => {
+            const next = { ...prev };
+            delete next[itemKey];
+            return next;
+          });
+        }, 800);
+      }
+
       // Claim: add to research cue and company claimed_leads registry
       try {
         await addDoc(collection(db, 'users', user.uid, 'projects', targetProjectId, 'research_cue'), {
@@ -467,6 +505,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
           normalizedDomain: normalizeDomain(item.website || ''),
           normalizedName: normalizeName(item.eventName),
           searchType: searchType,
+          eventDate: getEventDate(item) || (item as any).date || '',
           claimedBy: user.uid,
           claimedByName: user.displayName || user.email || '',
           claimedAt: serverTimestamp(),
@@ -495,7 +534,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
       const ws = wb.Sheets[wb.SheetNames[0]];
       const raw: any[] = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
-      const activeClaimedLeads = claimedLeads.filter(cl => !isClaimExpired(cl.claimedAt));
+      const activeClaimedLeads = claimedLeads.filter(cl => !isClaimExpired(cl));
 
       const parsed: ParsedImportRow[] = raw
         .map(row => {
@@ -604,6 +643,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
           normalizedDomain: normalizeDomain(row.website),
           normalizedName: normalizeName(row.eventName),
           searchType: row.searchType,
+          eventDate: row.date || '',
           claimedBy: user.uid,
           claimedByName: user.displayName || user.email || '',
           claimedAt: serverTimestamp(),
@@ -649,7 +689,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
     e.preventDefault();
     if (!manualName.trim() || !user) return;
 
-    const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl.claimedAt));
+    const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl));
     const matchingClaim = activeClaimedLeadsList.find(cl => isLeadMatch({ eventName: manualName }, { eventName: cl.eventName, website: cl.website }));
     if (matchingClaim) {
       alert(`Cannot add lead: An event or vendor matching "${matchingClaim.eventName}" has already been claimed in the database.`);
@@ -705,6 +745,131 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
     }
   };
 
+  const getSectorCategory = (item: BrowseResult): string => {
+    if (item.sectorCategory && item.sectorCategory.trim()) return item.sectorCategory.trim();
+    if (item.category && item.category.trim()) return item.category.trim();
+    if (category && category.trim()) return category.trim();
+    return searchType === 'vendor' ? 'Exhibition Services' : 'Industry Conference';
+  };
+
+  const getCity = (item: BrowseResult): string => {
+    if (item.city && item.city.trim() && item.city.trim().toLowerCase() !== 'n/a') return item.city.trim();
+    if (item.location && item.location.trim() && item.location.trim().toLowerCase() !== 'n/a') return item.location.trim();
+    if (location && location.trim()) return location.trim();
+    return "N/A";
+  };
+
+  const getEventDate = (item: BrowseResult): string => {
+    if (item.eventDate && item.eventDate.trim() && item.eventDate.trim().toLowerCase() !== 'n/a') return item.eventDate.trim();
+    if (item.date && item.date.trim() && item.date.trim().toLowerCase() !== 'n/a') return item.date.trim();
+    if (startDate && endDate) return `${startDate} - ${endDate}`;
+    if (startDate || endDate) return startDate || endDate;
+    if (dateRange && dateRange.trim()) return dateRange.trim();
+    return "N/A";
+  };
+
+  const parseAttendanceNumber = (val: string | undefined): number | null => {
+    if (!val) return null;
+    const clean = val.replace(/,/g, '');
+    const rangeMatch = clean.match(/(\d+)\s*[-–to]\s*(\d+)/i);
+    if (rangeMatch) {
+      return Math.round((parseInt(rangeMatch[1], 10) + parseInt(rangeMatch[2], 10)) / 2);
+    }
+    const kMatch = clean.match(/(\d+(?:\.\d+)?)\s*k\b/i);
+    if (kMatch) {
+      return Math.round(parseFloat(kMatch[1]) * 1000);
+    }
+    const numMatch = clean.match(/(\d+)/);
+    if (numMatch) {
+      return parseInt(numMatch[1], 10);
+    }
+    return null;
+  };
+
+  const getAttendanceInfo = (item: BrowseResult): { text: string; isEstimated: boolean; numberVal: number | null } => {
+    if (item.estimatedAttendance && item.estimatedAttendance.trim()) {
+      const raw = item.estimatedAttendance.trim();
+      const num = parseAttendanceNumber(raw);
+      const clean = raw.replace(/^\((.*)\)$/, '$1').trim();
+      const isEst = item.isAttendanceEstimated === true || clean.toLowerCase().includes('estimate') || clean.toLowerCase().includes('approx') || clean.startsWith('~');
+      return { text: clean, isEstimated: isEst, numberVal: num };
+    }
+    if (item.attendance && item.attendance.trim()) {
+      const raw = item.attendance.trim();
+      const num = parseAttendanceNumber(raw);
+      const clean = raw.replace(/^\((.*)\)$/, '$1').trim();
+      return { text: clean, isEstimated: item.isAttendanceEstimated === true, numberVal: num };
+    }
+    if (item.eventSize && item.eventSize.trim()) {
+      const raw = item.eventSize.trim();
+      const num = parseAttendanceNumber(raw);
+      const clean = raw.replace(/^\((.*)\)$/, '$1').trim();
+      return { text: clean, isEstimated: true, numberVal: num };
+    }
+    if (item.servicesOffered) {
+      const match = item.servicesOffered.match(/(?:target\s+)?attendance(?:\s*size)?:\s*([^.]+?)(?:\.|$)/i);
+      if (match && match[1]) {
+        const text = match[1].trim().replace(/^\((.*)\)$/, '$1');
+        return { text, isEstimated: false, numberVal: parseAttendanceNumber(text) };
+      }
+      const numMatch = item.servicesOffered.match(/(\b[\d,]+(?:\+)?(?:\s*-\s*[\d,]+(?:\+)?)?\s*(?:attendees|participants|visitors|guests|delegates|professionals)\b)/i);
+      if (numMatch && numMatch[1]) {
+        const text = numMatch[1].trim();
+        return { text, isEstimated: false, numberVal: parseAttendanceNumber(text) };
+      }
+    }
+    if (searchType === 'event') {
+      if (minAttendance || maxAttendance) {
+        const text = `${minAttendance.toLocaleString()} - ${maxAttendance.toLocaleString()} attendees`;
+        return { text, isEstimated: true, numberVal: Math.round((minAttendance + maxAttendance) / 2) };
+      }
+      return { text: "5,000+ attendees", isEstimated: true, numberVal: 5000 };
+    }
+    return { text: "All Event Sizes", isEstimated: true, numberVal: null };
+  };
+
+  const isAttendanceInRange = (item: BrowseResult): boolean => {
+    if (searchType !== 'event') return true;
+    const info = getAttendanceInfo(item);
+    if (info.numberVal === null) return true;
+    return info.numberVal >= minAttendance && info.numberVal <= maxAttendance;
+  };
+
+  const isLeadClaimed = (item: BrowseResult) => {
+    const isInCue = researchCue.some(c => c.eventName.toLowerCase() === item.eventName.toLowerCase());
+    const activeClaimedLeads = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl));
+    const claimedLeadMatch = activeClaimedLeads.find(cl => isLeadMatch(item, cl));
+    return isInCue || !!claimedLeadMatch;
+  };
+
+  const displayedResults = results
+    .filter(item => {
+      const itemKey = normalizeName(item.eventName);
+      const isAnimating = !!animatingClaims[itemKey];
+      if (hideClaimedLeads && isLeadClaimed(item) && !isAnimating) return false;
+      if (searchType === 'event' && !isAttendanceInRange(item)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'az') {
+        const cmp = a.eventName.localeCompare(b.eventName);
+        return sortOrder === 'asc' ? cmp : -cmp;
+      }
+      if (sortBy === 'attendance') {
+        const numA = getAttendanceInfo(a).numberVal ?? 0;
+        const numB = getAttendanceInfo(b).numberVal ?? 0;
+        return sortOrder === 'asc' ? numA - numB : numB - numA;
+      }
+      if (sortBy === 'date') {
+        const dateStrA = getEventDate(a);
+        const dateStrB = getEventDate(b);
+        const dateA = dateStrA === 'N/A' ? (sortOrder === 'asc' ? 9999999999999 : -1) : (Date.parse(dateStrA) || 0);
+        const dateB = dateStrB === 'N/A' ? (sortOrder === 'asc' ? 9999999999999 : -1) : (Date.parse(dateStrB) || 0);
+        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+      }
+      return 0;
+    });
+
   return (
     <div className="flex flex-col md:flex-row flex-1 overflow-hidden h-full gap-6 select-text">
       {/* Criteria search box (Left panel) — hidden on Add Manually tab */}
@@ -750,7 +915,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
 
           {/* Form fields depending on choice */}
           {(() => {
-            const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl.claimedAt));
+            const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl));
             const liveMatchingEventClaim = (searchType === 'event' && eventName.trim().length >= 2)
               ? activeClaimedLeadsList.find(cl => isLeadMatch({ eventName }, { eventName: cl.eventName, website: cl.website }))
               : null;
@@ -1048,47 +1213,84 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
 
       {/* Results Workspace (Right panel) */}
       <main className="flex-1 overflow-hidden flex flex-col glass rounded-2xl h-full border border-white/10 select-text p-6">
-        {/* Sub-tab toggle */}
-        <div className="flex items-center gap-1 bg-zinc-950/50 border border-white/5 rounded-xl p-1 self-start mb-5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setBrowseSubTab('discover')}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
-              browseSubTab === 'discover'
-                ? "bg-primary/15 text-primary border border-primary/25"
-                : "text-slate-400 hover:text-white"
-            )}
+        {/* Sub-tab toggle & Top Header Controls Row */}
+        <div className="flex items-center justify-between gap-4 mb-5 shrink-0 w-full flex-wrap">
+          <div className="flex items-center gap-1 bg-zinc-950/50 border border-white/5 rounded-xl p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setBrowseSubTab('discover')}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                browseSubTab === 'discover'
+                  ? "bg-primary/15 text-primary border border-primary/25"
+                  : "text-slate-400 hover:text-white"
+              )}
+            >
+              <Compass className="h-3.5 w-3.5" />
+              Discover
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrowseSubTab('manual')}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                browseSubTab === 'manual'
+                  ? "bg-primary/15 text-primary border border-primary/25"
+                  : "text-slate-400 hover:text-white"
+              )}
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              Add Manually
+            </button>
+            <button
+              type="button"
+              onClick={() => { setBrowseSubTab('import'); resetImport(); }}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                browseSubTab === 'import'
+                  ? "bg-primary/15 text-primary border border-primary/25"
+                  : "text-slate-400 hover:text-white"
+              )}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import File
+            </button>
+          </div>
+
+          {/* Hide Claimed Leads Toggle - pushed to far right of header */}
+          <div 
+            onClick={() => {
+              const next = !hideClaimedLeads;
+              setHideClaimedLeads(next);
+              localStorage.setItem('hide_claimed_leads', String(next));
+            }}
+            className="flex items-center gap-2.5 bg-zinc-950/60 hover:bg-zinc-900 border border-white/10 hover:border-white/20 px-3 py-1.5 rounded-xl transition-all cursor-pointer select-none ml-auto shrink-0 shadow-sm"
+            title={hideClaimedLeads ? "Claimed leads are hidden. Click to show all." : "All leads are visible. Click to hide claimed leads."}
           >
-            <Compass className="h-3.5 w-3.5" />
-            Discover
-          </button>
-          <button
-            type="button"
-            onClick={() => setBrowseSubTab('manual')}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
-              browseSubTab === 'manual'
-                ? "bg-primary/15 text-primary border border-primary/25"
-                : "text-slate-400 hover:text-white"
-            )}
-          >
-            <PenLine className="h-3.5 w-3.5" />
-            Add Manually
-          </button>
-          <button
-            type="button"
-            onClick={() => { setBrowseSubTab('import'); resetImport(); }}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
-              browseSubTab === 'import'
-                ? "bg-primary/15 text-primary border border-primary/25"
-                : "text-slate-400 hover:text-white"
-            )}
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Import File
-          </button>
+            <span className="text-xs font-semibold text-slate-300">Hide Claimed Leads</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideClaimedLeads}
+              onClick={(e) => {
+                e.stopPropagation();
+                const next = !hideClaimedLeads;
+                setHideClaimedLeads(next);
+                localStorage.setItem('hide_claimed_leads', String(next));
+              }}
+              className={cn(
+                "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                hideClaimedLeads ? "bg-primary" : "bg-zinc-700"
+              )}
+            >
+              <span
+                className={cn(
+                  "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                  hideClaimedLeads ? "translate-x-4" : "translate-x-0"
+                )}
+              />
+            </button>
+          </div>
         </div>
 
         {browseSubTab === 'import' ? (
@@ -1387,7 +1589,7 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
                 </div>
 
                 {(() => {
-                  const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl.claimedAt));
+                  const activeClaimedLeadsList = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl));
                   const matchingManualClaim = manualName.trim().length >= 2
                     ? activeClaimedLeadsList.find(cl => isLeadMatch({ eventName: manualName }, { eventName: cl.eventName, website: cl.website }))
                     : null;
@@ -1466,17 +1668,118 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
           </div>
         ) : (
         <>
-        <div className="flex items-center justify-between border-b border-white/5 pb-4 shrink-0">
-          <div>
-            <h1 className="text-lg font-bold text-white leading-tight">Criteria Database Search</h1>
-            <p className="text-xs text-slate-400">Discover and push target entities to the official Research Cue.</p>
-          </div>
-          {results.length > 0 && (
-            <div className="text-[10px] font-mono text-primary font-bold bg-primary/10 border border-primary/15 rounded-md px-2.5 py-1 select-none">
-              SHOWING LISTINGS {results.length} ITEM(S) | PAGE {page}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/5 pb-4 gap-3 shrink-0">
+            <div>
+              <h1 className="text-lg font-bold text-white leading-tight">Criteria Database Search</h1>
+              <p className="text-xs text-slate-400">Discover and push target entities to the official Research Cue.</p>
+
+              {/* Sort Filter Controls */}
+              <div className="flex items-center gap-1.5 mt-2.5 flex-wrap select-none">
+                <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mr-1">Sort:</span>
+                
+                {/* Default */}
+                <button
+                  type="button"
+                  onClick={() => setSortBy('default')}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border",
+                    sortBy === 'default'
+                      ? "bg-primary/15 text-primary border-primary/30"
+                      : "bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 border-white/5"
+                  )}
+                >
+                  Default
+                </button>
+
+                {/* A-Z */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sortBy === 'az') {
+                      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                    } else {
+                      setSortBy('az');
+                      setSortOrder('asc');
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border",
+                    sortBy === 'az'
+                      ? "bg-primary/15 text-primary border-primary/30"
+                      : "bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 border-white/5"
+                  )}
+                  title="Sort alphabetically A-Z / Z-A"
+                >
+                  <span>{sortBy === 'az' && sortOrder === 'desc' ? "Z-A" : "A-Z"}</span>
+                  {sortBy === 'az' && (
+                    <span className="text-[9px]">{sortOrder === 'asc' ? "▲" : "▼"}</span>
+                  )}
+                </button>
+
+                {/* Attendance */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sortBy === 'attendance') {
+                      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                    } else {
+                      setSortBy('attendance');
+                      setSortOrder('desc');
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border",
+                    sortBy === 'attendance'
+                      ? "bg-primary/15 text-primary border-primary/30"
+                      : "bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 border-white/5"
+                  )}
+                  title="Sort by Attendance Size"
+                >
+                  <Users className="h-3 w-3" />
+                  <span>Attendance</span>
+                  {sortBy === 'attendance' && (
+                    <span className="text-[9px]">{sortOrder === 'desc' ? "▼ High" : "▲ Low"}</span>
+                  )}
+                </button>
+
+                {/* Date */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sortBy === 'date') {
+                      setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                    } else {
+                      setSortBy('date');
+                      setSortOrder('asc');
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer border",
+                    sortBy === 'date'
+                      ? "bg-primary/15 text-primary border-primary/30"
+                      : "bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 border-white/5"
+                  )}
+                  title="Sort by Event Date"
+                >
+                  <Calendar className="h-3 w-3" />
+                  <span>Date</span>
+                  {sortBy === 'date' && (
+                    <span className="text-[9px]">{sortOrder === 'asc' ? "▲ Soonest" : "▼ Latest"}</span>
+                  )}
+                </button>
+              </div>
             </div>
-          )}
-        </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMode('metrics')}
+                className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-amber-600 text-white font-bold py-1.5 px-3.5 rounded-lg text-xs transition-all hover:from-orange-600 hover:to-amber-700 active:scale-95 shadow-md shadow-orange-500/10 hover:shadow-orange-500/20 border border-orange-400/20 cursor-pointer shrink-0"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                Event Metrics Research
+              </button>
+            </div>
+          </div>
 
         {/* Simulation Sandbox Status Indicator */}
         {simulationMode && (
@@ -1507,16 +1810,11 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
         <div className="flex-1 overflow-y-auto custom-scrollbar pt-4 select-text">
           {loading && results.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-8 select-none">
-              <div className="relative mb-6">
-                <motion.div 
-                  className="w-16 h-16 rounded-full border border-primary/30 border-t-primary"
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
-                />
-                <Search className="absolute inset-0 m-auto h-6 w-6 text-primary animate-pulse" />
-              </div>
-              <p className="text-sm font-semibold text-white">Crawling index databases & directories...</p>
-              <p className="text-xs text-slate-500 mt-2 max-w-sm">Cross-referencing global portal structures, press logs, and domain networks with Gemini search grounding...</p>
+              <div className="h-10 w-10 border-2 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+              <h3 className="text-base font-bold text-white mb-1">Scanning Market Databases...</h3>
+              <p className="text-xs text-slate-400 max-w-sm">
+                Retrieving verified industry events and certified suppliers matching your parameters.
+              </p>
             </div>
           ) : errorMessage ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-8 select-none">
@@ -1551,49 +1849,144 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
                 </>
               )}
             </div>
+          ) : displayedResults.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center p-8 select-none">
+              <div className="h-12 w-12 rounded-full bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400 mb-3">
+                <ShieldAlert className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1">All {results.length} Result{results.length === 1 ? '' : 's'} Were Filtered Out</h3>
+              <p className="text-xs text-slate-400 max-w-sm mb-4">
+                Listings on this page were filtered out because they fall outside your Attendance Range slider ({minAttendance.toLocaleString()} - {maxAttendance.toLocaleString()}) or are already claimed leads.
+              </p>
+              <div className="flex items-center gap-2 justify-center flex-wrap">
+                {hideClaimedLeads && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHideClaimedLeads(false);
+                      localStorage.setItem('hide_claimed_leads', 'false');
+                    }}
+                    className="bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                  >
+                    Show Claimed Leads
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinAttendance(10);
+                    setMaxAttendance(150000);
+                  }}
+                  className="bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                >
+                  Reset Attendance Range
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="space-y-4 select-text">
               <div className="grid gap-3 select-text">
-                {results.map((item, idx) => {
+                {displayedResults.map((item, idx) => {
+                  const itemKey = normalizeName(item.eventName);
+                  const claimAnim = animatingClaims[itemKey];
                   const isInCue = researchCue.some(c => c.eventName.toLowerCase() === item.eventName.toLowerCase());
-                  const activeClaimedLeads = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl.claimedAt));
+                  const activeClaimedLeads = claimedLeads.filter(cl => cl.status === 'Retired' || !isClaimExpired(cl));
                   const claimedLeadMatch = activeClaimedLeads.find(cl => isLeadMatch(item, cl));
                   const isClaimedByOthers = !!claimedLeadMatch && !isInCue;
                   const isRetired = claimedLeadMatch?.status === 'Retired';
+                  const isClient = !!(claimedLeadMatch?.isClient || claimedLeadMatch?.status === 'Sold');
+                  const sectorCat = getSectorCategory(item);
+                  const cityVal = getCity(item);
+                  const dateVal = getEventDate(item);
+                  const attendanceInfo = getAttendanceInfo(item);
 
                   return (
                     <motion.div 
-                      key={idx}
+                      key={item.eventName}
+                      layout
                       initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: Math.min(idx * 0.05, 0.4) }}
+                      animate={
+                        claimAnim === 'glow'
+                          ? { 
+                              opacity: 1, 
+                              y: 0, 
+                              x: 0, 
+                              scale: 1.015,
+                              borderColor: 'rgba(249, 115, 22, 1)',
+                              boxShadow: '0 0 25px rgba(249, 115, 22, 0.65), inset 0 0 15px rgba(249, 115, 22, 0.15)',
+                              backgroundColor: 'rgba(249, 115, 22, 0.08)'
+                            }
+                          : claimAnim === 'slide'
+                          ? { 
+                              opacity: 0, 
+                              y: 0, 
+                              x: '115%', 
+                              scale: 0.96,
+                              borderColor: 'rgba(249, 115, 22, 0.8)',
+                              boxShadow: '0 0 20px rgba(249, 115, 22, 0.35)'
+                            }
+                          : { 
+                              opacity: 1, 
+                              y: 0, 
+                              x: 0, 
+                              scale: 1,
+                              boxShadow: '0 0 0px rgba(0, 0, 0, 0)'
+                            }
+                      }
+                      transition={
+                        claimAnim === 'slide'
+                          ? { duration: 0.45, ease: [0.32, 0.72, 0, 1] }
+                          : claimAnim === 'glow'
+                          ? { duration: 0.25, ease: 'easeOut' }
+                          : { delay: Math.min(idx * 0.05, 0.4) }
+                      }
                       className={cn(
-                        "p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-text transition-all",
-                        isRetired
-                          ? "bg-red-950/20 border-red-500/30 opacity-65 italic"
-                          : isClaimedByOthers
-                            ? "bg-zinc-950/40 border-orange-500/30 opacity-65 italic"
-                            : isInCue 
-                              ? "bg-primary/5 border-primary/20 hover:border-primary/25" 
-                              : "bg-zinc-950/20 border-white/15 hover:border-white/20"
+                        "p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-text transition-colors",
+                        claimAnim
+                          ? "border-orange-500 shadow-[0_0_25px_rgba(249,115,22,0.6)] ring-2 ring-orange-500/80 z-20"
+                          : isClient
+                            ? "bg-emerald-950/20 border-emerald-500/40"
+                            : isRetired
+                              ? "bg-red-950/20 border-red-500/30 opacity-65 italic"
+                              : isClaimedByOthers
+                                ? "bg-zinc-950/40 border-orange-500/30 opacity-65 italic"
+                                : isInCue 
+                                  ? "bg-primary/5 border-primary/20 hover:border-primary/25" 
+                                  : "bg-zinc-950/20 border-white/15 hover:border-white/20"
                       )}
                     >
                       <div className="space-y-1.5 flex-1 min-w-0 select-text">
                         <div className="flex items-center gap-2 flex-wrap select-text">
                           <h3 className={cn(
-                            "font-bold text-sm select-text truncate max-w-[300px] sm:max-w-md",
-                            isClaimedByOthers ? "text-slate-400 font-normal" : "text-white"
+                            "font-bold text-base select-text truncate max-w-[300px] sm:max-w-md",
+                            isClient ? "text-emerald-300 font-semibold" : isClaimedByOthers ? "text-slate-400 font-normal" : "text-white"
                           )}>{item.eventName}</h3>
                           
                           {isClaimedByOthers && (
                             <span className={cn(
                               "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border not-italic",
-                              isRetired
-                                ? "bg-red-500/15 text-red-400 border-red-500/30"
-                                : "bg-orange-500/15 text-orange-400 border-orange-500/30"
+                              isClient
+                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                                : isRetired
+                                  ? "bg-red-500/15 text-red-400 border-red-500/30"
+                                  : "bg-orange-500/15 text-orange-400 border-orange-500/30"
                             )}>
-                              <ShieldAlert className={cn("h-3 w-3", isRetired ? "text-red-400" : "text-orange-400")} />
-                              <span>{isRetired ? "Retired / Closed Lead" : `Already Claimed ${claimedLeadMatch?.claimedByName ? `(${claimedLeadMatch.claimedByName})` : ''}`}</span>
+                              {isClient ? (
+                                <>
+                                  <Crown className="h-3 w-3 text-amber-400 shrink-0" />
+                                  <span>Active Client • Reserved for AM {claimedLeadMatch?.accountManagerName ? `(${claimedLeadMatch.accountManagerName})` : ''}</span>
+                                </>
+                              ) : isRetired ? (
+                                <>
+                                  <ShieldAlert className="h-3 w-3 text-red-400 shrink-0" />
+                                  <span>Retired / Closed Lead</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ShieldAlert className="h-3 w-3 text-orange-400 shrink-0" />
+                                  <span>Already Claimed {claimedLeadMatch?.claimedByName ? `(${claimedLeadMatch.claimedByName})` : ''}</span>
+                                </>
+                              )}
                             </span>
                           )}
 
@@ -1603,16 +1996,56 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
                               target="_blank" 
                               rel="noopener noreferrer"
                               referrerPolicy="no-referrer"
-                              className="text-primary hover:text-primary-dark transition-all flex items-center gap-0.5 text-[10px] font-mono select-none not-italic"
+                              className="group inline-flex items-center gap-1 text-[10px] font-mono select-none not-italic transition-all"
                               title={`Visit website for ${item.eventName}`}
                             >
-                              <span>{item.website.replace(/^https?:\/\/(www\.)?/, '').substring(0, 24)}{item.website.length > 24 ? '...' : ''}</span>
-                              <ExternalLink className="h-2.5 w-2.5" />
+                              <span className="text-orange-400 group-hover:text-orange-300 group-hover:underline transition-colors">
+                                {item.website.replace(/^https?:\/\/(www\.)?/, '').substring(0, 24)}{item.website.length > 24 ? '...' : ''}
+                              </span>
+                              <ExternalLink className="h-2.5 w-2.5 text-primary shrink-0 group-hover:text-cyan-300 transition-colors" />
                             </a>
                           )}
                         </div>
-                        <p className={cn("text-xs select-text leading-relaxed font-medium", isClaimedByOthers ? "text-slate-400" : "text-slate-350")}>
-                          <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold block mb-0.5 not-italic">Focus & Services</span>
+
+                        {/* Category, City, Date, and Attendance */}
+                        <div className="flex items-center gap-2 text-xs font-medium text-slate-300 flex-wrap py-0.5">
+                          {/* Category */}
+                          <div className="inline-flex items-center gap-1.5 text-slate-300" title="Category">
+                            <Tag className="h-3 w-3 text-primary/80 shrink-0" />
+                            <span className="text-slate-400 font-normal">{sectorCat}</span>
+                          </div>
+
+                          <span className="text-slate-600 select-none font-thin">|</span>
+
+                          {/* City */}
+                          <div className="inline-flex items-center gap-1.5 text-slate-300" title="City">
+                            <MapPin className="h-3 w-3 text-primary/80 shrink-0" />
+                            <span className={cn(cityVal === 'N/A' ? "text-slate-500 italic font-normal" : "text-slate-400 font-normal")}>{cityVal}</span>
+                          </div>
+
+                          <span className="text-slate-600 select-none font-thin">|</span>
+
+                          {/* Date */}
+                          <div className="inline-flex items-center gap-1.5 text-slate-300" title="Date">
+                            <Calendar className="h-3 w-3 text-primary/80 shrink-0" />
+                            <span className={cn(dateVal === 'N/A' ? "text-slate-500 italic font-normal" : "text-slate-400 font-normal")}>{dateVal}</span>
+                          </div>
+
+                          <span className="text-slate-600 select-none font-thin">|</span>
+
+                          {/* Attendance */}
+                          <div className="inline-flex items-center gap-1.5 text-slate-300" title="Attendance">
+                            <Users className="h-3 w-3 text-primary/80 shrink-0" />
+                            {attendanceInfo.isEstimated ? (
+                              <span className="text-primary/85 italic font-medium">({attendanceInfo.text})</span>
+                            ) : (
+                              <span className="text-primary font-bold">{attendanceInfo.text}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className={cn("text-xs select-text leading-relaxed font-normal", isClaimedByOthers ? "text-slate-300" : "text-white")}>
+                          <span className="text-[10px] uppercase tracking-wider text-primary font-bold block mb-0.5 not-italic">Focus & Services</span>
                           {item.servicesOffered}
                         </p>
                       </div>
@@ -1623,15 +2056,17 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
                             type="button"
                             disabled
                             className={cn(
-                              "px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border select-none w-full sm:w-auto justify-center opacity-80 cursor-not-allowed not-italic shadow-sm",
-                              isRetired
-                                ? "bg-red-500/10 border-red-500/25 text-red-400"
-                                : "bg-orange-500/10 border-orange-500/25 text-orange-400"
+                              "px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border select-none w-full sm:w-auto justify-center opacity-85 cursor-not-allowed not-italic shadow-sm",
+                              isClient
+                                ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                                : isRetired
+                                  ? "bg-red-500/10 border-red-500/25 text-red-400"
+                                  : "bg-orange-500/10 border-orange-500/25 text-orange-400"
                             )}
-                            title={isRetired ? "This lead has been marked as Retired/Closed." : "This lead has already been claimed in the system and is unavailable."}
+                            title={isClient ? `This show was sold and is a Client of ${claimedLeadMatch?.accountManagerName || 'an Account Manager'}. Communications are reserved for the account manager.` : isRetired ? "This lead has been marked as Retired/Closed." : "This lead has already been claimed in the system and is unavailable."}
                           >
-                            <Lock className={cn("h-3.5 w-3.5", isRetired ? "text-red-400" : "text-orange-400")} />
-                            <span>{isRetired ? "Retired" : "Claimed"}</span>
+                            {isClient ? <Crown className="h-3.5 w-3.5 text-amber-400" /> : <Lock className={cn("h-3.5 w-3.5", isRetired ? "text-red-400" : "text-orange-400")} />}
+                            <span>{isClient ? "Client Reserved" : isRetired ? "Retired" : "Claimed"}</span>
                           </button>
                         ) : (
                           <button
@@ -1639,12 +2074,19 @@ export default function BrowseMode({ activeProjectId, setMode }: BrowseModeProps
                             onClick={() => handleToggleCue(item)}
                             className={cn(
                               "px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border select-none w-full sm:w-auto justify-center",
-                              isInCue
-                                ? "bg-primary/10 hover:bg-red-500/15 border-primary/25 text-primary hover:text-red-400 hover:border-red-500/30"
-                                : "bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/15 text-slate-300 hover:text-white"
+                              claimAnim
+                                ? "bg-orange-500/20 border-orange-500/40 text-orange-400 shadow-md shadow-orange-500/20"
+                                : isInCue
+                                  ? "bg-primary/10 hover:bg-red-500/15 border-primary/25 text-primary hover:text-red-400 hover:border-red-500/30"
+                                  : "bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/15 text-slate-300 hover:text-white"
                             )}
                           >
-                            {isInCue ? (
+                            {claimAnim ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-orange-400 animate-pulse" />
+                                <span>Filing to Cue...</span>
+                              </>
+                            ) : isInCue ? (
                               <>
                                 <Check className="h-3.5 w-3.5 text-primary" />
                                 <span>Claimed</span>

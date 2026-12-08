@@ -6,6 +6,10 @@
       "destination": "/api/extension/index.ts"
     },
     {
+      "source": "/api/admin/:path*",
+      "destination": "/api/admin/index.ts"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index.ts"
     },

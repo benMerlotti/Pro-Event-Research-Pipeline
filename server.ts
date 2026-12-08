@@ -2,6 +2,11 @@ import express from "express";
 import path from "path";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import {
+  getTregConfig,
+  waterfallEnrichContacts,
+  discoverContactsViaTreg,
+} from "./server/treg.js";
 
 dotenv.config();
 
@@ -20,6 +25,38 @@ const ai = new GoogleGenAI({
 });
 
 // API Routes
+app.post("/api/auth/lookup-email", async (req, res) => {
+  try {
+    const { username, usernameOrEmail, identifier } = req.body || {};
+    const raw = (identifier || username || usernameOrEmail || "").trim();
+    if (!raw) return res.status(400).json({ error: "Username or email is required" });
+    if (raw.includes("@")) return res.json({ email: raw.toLowerCase() });
+
+    const cleanUsername = raw.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (!cleanUsername) return res.status(400).json({ error: "Invalid username format" });
+
+    try {
+      const { getAdminDb } = await import("./server/firebaseAdmin.js");
+      const adminDb = await getAdminDb();
+      const usernameDoc = await adminDb.collection("usernames").doc(cleanUsername).get();
+      if (usernameDoc.exists && usernameDoc.data()?.email) {
+        return res.json({ email: usernameDoc.data()!.email });
+      }
+
+      const usersSnap = await adminDb.collection("users").where("username", "==", cleanUsername).limit(1).get();
+      if (!usersSnap.empty && usersSnap.docs[0].data()?.email) {
+        return res.json({ email: usersSnap.docs[0].data().email });
+      }
+    } catch (dbErr) {
+      console.warn("Backend username lookup db error:", dbErr);
+    }
+
+    return res.status(404).json({ error: `No account found for username "${raw}"` });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "Failed to lookup username" });
+  }
+});
+
 app.post("/api/browse", async (req, res) => {
   const {
     searchType,
@@ -57,7 +94,12 @@ app.post("/api/browse", async (req, res) => {
       Return the following JSON structure for each:
       - eventName: Company/vendor name.
       - website: Official website URL (absolute, valid link).
-      - servicesOffered: Standard, concise description of exactly what services they offer (e.g. "Scenic design, custom exhibit booth construction, event audio-visual production, event strategy").`;
+      - servicesOffered: Standard, concise description of exactly what services they offer.
+      - sectorCategory: Primary sector or specialty category (e.g. "Exhibit Build & Fabrication", "Audio-Visual Production", "Event Logistics").
+      - city: Headquarters city and state/country (e.g. "Dallas, TX", or "N/A" if unknown).
+      - eventDate: Operating schedule or "Year-Round" (or "N/A" if unknown).
+      - estimatedAttendance: Event size or scale they typically service, or "All Event Sizes".
+      - isAttendanceEstimated: Boolean (true if estimated/approximate scale, false if verified).`;
     } else {
       const formattedDates = (startDate || endDate)
         ? `Between ${startDate || 'unspecified start'} and ${endDate || 'unspecified end'}`
@@ -75,14 +117,19 @@ app.post("/api/browse", async (req, res) => {
       - Date / Month range: ${formattedDates}
       - Location / Venue city: ${location || "Any region/global"}
       - Event Categories/Focus: ${category || "Any category"}
-      - Target audience/Attendance range: ${formattedAttendance}
+      - Target audience/Attendance range: MUST be between ${minAttendance || 10} and ${maxAttendance || 150000} attendees. CRITICAL: Strictly filter out and DO NOT return any events with attendance exceeding ${maxAttendance || 150000} or below ${minAttendance || 10}.
       - Other search guidelines: ${otherCriteria || "None"}
       
       Please return exactly 10 verified, real event listings for results ${startIdx} to ${endIdx}.
       Return the following JSON structure for each:
       - eventName: Official name of the conference or trade show.
       - website: Official event website URL or organizer website URL (absolute, valid link).
-      - servicesOffered: Key event elements, services offered to attendees, or key discussion focus areas (e.g. "B2B sales networking, medical panels, technical keynote presentations, virtual lobby workshops").`;
+      - servicesOffered: Key event elements, services offered to attendees, or key discussion focus areas.
+      - sectorCategory: Industry or sector category for this event (e.g. "Technology", "Healthcare", "Manufacturing", "Energy", "Automotive", etc.).
+      - city: Host city and state/country (e.g. "Las Vegas, NV", "San Francisco, CA", "Orlando, FL", or "N/A" if unknown).
+      - eventDate: Scheduled event date or month (e.g. "January 5-8, 2027", "Oct 14-16, 2026", or "N/A" if unknown).
+      - estimatedAttendance: The verified or estimated attendance number (e.g. "45,000", "15,000+", "5,000 - 10,000").
+      - isAttendanceEstimated: Boolean (true if this attendance number is an estimate or approximation, false if it is an officially published/verified attendance number).`;
     }
 
     const response = await ai.models.generateContent({
@@ -101,9 +148,14 @@ app.post("/api/browse", async (req, res) => {
                 properties: {
                   eventName: { type: Type.STRING },
                   website: { type: Type.STRING },
-                  servicesOffered: { type: Type.STRING }
+                  servicesOffered: { type: Type.STRING },
+                  sectorCategory: { type: Type.STRING },
+                  city: { type: Type.STRING },
+                  eventDate: { type: Type.STRING },
+                  estimatedAttendance: { type: Type.STRING },
+                  isAttendanceEstimated: { type: Type.BOOLEAN }
                 },
-                required: ["eventName", "website", "servicesOffered"]
+                required: ["eventName", "website", "servicesOffered", "sectorCategory", "city", "eventDate", "estimatedAttendance"]
               }
             }
           },
@@ -113,36 +165,61 @@ app.post("/api/browse", async (req, res) => {
     });
 
     const result = JSON.parse(response.text);
-    res.json(result);
+    const cleanedResults = (result.results || []).map((item: any) => {
+      const city = (item.city && item.city.trim()) ? item.city.trim() : (location || "N/A");
+      const eventDate = (item.eventDate && item.eventDate.trim()) ? item.eventDate.trim() : "N/A";
+      let attendance = item.estimatedAttendance || item.attendance || item.eventSize || "";
+      let isEstimated = item.isAttendanceEstimated === true;
+      if (!attendance) {
+        isEstimated = true;
+        if (searchType === 'vendor') {
+          attendance = "All Event Sizes";
+        } else if (minAttendance || maxAttendance) {
+          attendance = `${minAttendance?.toLocaleString() || 10} - ${maxAttendance?.toLocaleString() || '150,000'} attendees`;
+        } else {
+          attendance = "5,000+ attendees";
+        }
+      }
+      let sect = item.sectorCategory || item.category || category || (searchType === 'vendor' ? "Exhibition Services" : "Industry Conference");
+      return {
+        ...item,
+        city,
+        eventDate,
+        sectorCategory: sect,
+        estimatedAttendance: attendance,
+        isAttendanceEstimated: isEstimated
+      };
+    });
+    res.json({ results: cleanedResults });
   } catch (error: any) {
     console.error("Browse API Error:", error);
     // Provide solid human-written real-world simulated fallback data in case of any rate limit or API key error
     let fallbackResults: any[] = [];
     if (searchType === "vendor") {
       fallbackResults = [
-        { eventName: "Freeman Exhibit Services", website: "https://www.freeman.com", servicesOffered: "Exposition logistics, custom exhibit booth construction, event audio-visual production, event strategy." },
-        { eventName: "GES (Global Experience Specialists)", website: "https://www.ges.com", servicesOffered: "Trade show decorating, custom fabrication, modular stand packages, general service contracting." },
-        { eventName: "Hargrove Inc.", website: "https://www.hargroveinc.com", servicesOffered: "Bespoke brand activations, experiential marketing setups, gala decor, large-format sign prints." },
-        { eventName: "Shepard Exposition Services", website: "https://www.shepardes.com", servicesOffered: "Exhibitor customer support, electrical layouts, material handling, event registration design." },
-        { eventName: "Czarnowski", website: "https://www.czarnowski.com", servicesOffered: "Brand environments, digital interaction booths, temporary structure design, warehouse logistics." },
-        { eventName: "Sparks Agency", website: "https://www.wearesparks.com", servicesOffered: "Immersive pop-up retail, corporate event strategy, customized booth graphics, digital telemetry." },
-        { eventName: "Derse", website: "https://www.derse.com", servicesOffered: "Face-to-face marketing environments, exhibit build, program management, technology integration." },
-        { eventName: "Skyline Exhibits", website: "https://www.skyline.com", servicesOffered: "Modular lightboxes, banner displays, banner stands, fabric trade show displays, rental designs." },
-        { eventName: "Nimlok", website: "https://www.nimlok.com", servicesOffered: "Custom modular exhibits, custom tension fabric backdrops, pop-up trade show booths." },
-        { eventName: "Impact XM", website: "https://www.impact-xm.com", servicesOffered: "Experiential marketing, live brand space activation, event technology management, virtual events." }
+        { eventName: "Freeman Exhibit Services", website: "https://www.freeman.com", servicesOffered: "Exposition logistics, custom exhibit booth construction, event audio-visual production, event strategy.", sectorCategory: "Exposition Services & Logistics", city: "Dallas, TX", eventDate: "Year-Round", estimatedAttendance: "Large-Scale (10,000+)", isAttendanceEstimated: true },
+        { eventName: "GES (Global Experience Specialists)", website: "https://www.ges.com", servicesOffered: "Trade show decorating, custom fabrication, modular stand packages, general service contracting.", sectorCategory: "Trade Show Decorating", city: "Las Vegas, NV", eventDate: "Year-Round", estimatedAttendance: "5,000 - 50,000", isAttendanceEstimated: true },
+        { eventName: "Hargrove Inc.", website: "https://www.hargroveinc.com", servicesOffered: "Bespoke brand activations, experiential marketing setups, gala decor, large-format sign prints.", sectorCategory: "Brand Activations & Staging", city: "Lanham, MD", eventDate: "Year-Round", estimatedAttendance: "1,000 - 25,000", isAttendanceEstimated: true },
+        { eventName: "Shepard Exposition Services", website: "https://www.shepardes.com", servicesOffered: "Exhibitor customer support, electrical layouts, material handling, event registration design.", sectorCategory: "Exhibition Contracting", city: "Atlanta, GA", eventDate: "Year-Round", estimatedAttendance: "5,000 - 30,000", isAttendanceEstimated: true },
+        { eventName: "Czarnowski", website: "https://www.czarnowski.com", servicesOffered: "Brand environments, digital interaction booths, temporary structure design, warehouse logistics.", sectorCategory: "Exhibit Fabrication", city: "Chicago, IL", eventDate: "Year-Round", estimatedAttendance: "10,000+", isAttendanceEstimated: true },
+        { eventName: "Sparks Agency", website: "https://www.wearesparks.com", servicesOffered: "Immersive pop-up retail, corporate event strategy, customized booth graphics, digital telemetry.", sectorCategory: "Experiential Agency", city: "Philadelphia, PA", eventDate: "Year-Round", estimatedAttendance: "2,500 - 20,000", isAttendanceEstimated: true },
+        { eventName: "Derse", website: "https://www.derse.com", servicesOffered: "Face-to-face marketing environments, exhibit build, program management, technology integration.", sectorCategory: "Marketing Environments", city: "Milwaukee, WI", eventDate: "Year-Round", estimatedAttendance: "5,000 - 40,000", isAttendanceEstimated: true },
+        { eventName: "Skyline Exhibits", website: "https://www.skyline.com", servicesOffered: "Modular lightboxes, banner displays, banner stands, fabric trade show displays, rental designs.", sectorCategory: "Modular Displays", city: "Eagan, MN", eventDate: "Year-Round", estimatedAttendance: "500 - 15,000", isAttendanceEstimated: true },
+        { eventName: "Nimlok", website: "https://www.nimlok.com", servicesOffered: "Custom modular exhibits, custom tension fabric backdrops, pop-up trade show booths.", sectorCategory: "Custom Exhibits", city: "Woodridge, IL", eventDate: "Year-Round", estimatedAttendance: "1,000 - 20,000", isAttendanceEstimated: true },
+        { eventName: "Impact XM", website: "https://www.impact-xm.com", servicesOffered: "Experiential marketing, live brand space activation, event technology management, virtual events.", sectorCategory: "Event Technology & Marketing", city: "Dayton, NJ", eventDate: "Year-Round", estimatedAttendance: "5,000+", isAttendanceEstimated: true }
       ];
     } else {
       fallbackResults = [
-        { eventName: "CES (Consumer Electronics Show)", website: "https://www.ces.tech", servicesOffered: "Technology showcases, electronics keynotes, investor match-making, innovation pitch stages." },
-        { eventName: "RSA Conference", website: "https://www.rsaconference.com", servicesOffered: "Cybersecurity roundtables, server security workshops, keynote panels, direct expert consulting." },
-        { eventName: "AWS re:Invent", website: "https://aws.amazon.com/reinvent/", servicesOffered: "Cloud computing bootcamps, technical dev labs, networking arenas, cloud solutions exhibits." },
-        { eventName: "SXSW (South by Southwest)", website: "https://www.sxsw.com", servicesOffered: "Creative media panels, film premieres, music showcases, AI panels, tech startup hub." },
-        { eventName: "Mobile World Congress (MWC)", website: "https://www.mwcbarcelona.com", servicesOffered: "5G technology forums, smartphone hardware reveals, telecom industry roundtables, B2B networks." },
-        { eventName: "Gartner IT Symposium/Xpo", website: "https://www.gartner.com", servicesOffered: "Analyst briefings, executive leadership summits, strategic IT roadmaps, enterprise tech booths." },
-        { eventName: "Salesforce Dreamforce", website: "https://www.salesforce.com/dreamforce/", servicesOffered: "SaaS strategy workshops, keynotes, customer success exhibitions, platform integrations." },
-        { eventName: "HubSpot INBOUND", website: "https://www.inbound.com", servicesOffered: "Digital marketing sessions, email marketing lectures, sales masterclasses, creator discussions." },
-        { eventName: "Black Hat USA", website: "https://www.blackhat.com", servicesOffered: "Information security briefings, technical training, tool demonstrations, networking lounges." },
-        { eventName: "InfoComm", website: "https://www.infocommshow.org", servicesOffered: "A/V systems integration, professional sound design booths, staging panels, VR system demos." }
+        { eventName: "CES (Consumer Electronics Show)", website: "https://www.ces.tech", servicesOffered: "Technology showcases, electronics keynotes, investor match-making, innovation pitch stages.", sectorCategory: "Consumer Electronics & Tech", city: "Las Vegas, NV", eventDate: "January 5-8, 2027", estimatedAttendance: "115,000", isAttendanceEstimated: false },
+        { eventName: "RSA Conference", website: "https://www.rsaconference.com", servicesOffered: "Cybersecurity roundtables, server security workshops, keynote panels, direct expert consulting.", sectorCategory: "Cybersecurity", city: "San Francisco, CA", eventDate: "May 17-20, 2027", estimatedAttendance: "45,000", isAttendanceEstimated: false },
+        { eventName: "AWS re:Invent", website: "https://aws.amazon.com/reinvent/", servicesOffered: "Cloud computing bootcamps, technical dev labs, networking arenas, cloud solutions exhibits.", sectorCategory: "Cloud Computing", city: "Las Vegas, NV", eventDate: "Nov 30 - Dec 4, 2026", estimatedAttendance: "65,000", isAttendanceEstimated: false },
+        { eventName: "SXSW (South by Southwest)", website: "https://www.sxsw.com", servicesOffered: "Creative media panels, film premieres, music showcases, AI panels, tech startup hub.", sectorCategory: "Media, Music & Innovation", city: "Austin, TX", eventDate: "March 12-21, 2027", estimatedAttendance: "70,000", isAttendanceEstimated: false },
+        { eventName: "Mobile World Congress (MWC)", website: "https://www.mwcbarcelona.com", servicesOffered: "5G technology forums, smartphone hardware reveals, telecom industry roundtables, B2B networks.", sectorCategory: "Telecommunications", city: "Barcelona, Spain", eventDate: "March 1-4, 2027", estimatedAttendance: "88,000", isAttendanceEstimated: false },
+        { eventName: "Gartner IT Symposium/Xpo", website: "https://www.gartner.com", servicesOffered: "Analyst briefings, executive leadership summits, strategic IT roadmaps, enterprise tech booths.", sectorCategory: "Information Technology", city: "Orlando, FL", eventDate: "October 19-22, 2026", estimatedAttendance: "9,000", isAttendanceEstimated: false },
+        { eventName: "Salesforce Dreamforce", website: "https://www.salesforce.com/dreamforce/", servicesOffered: "SaaS strategy workshops, keynotes, customer success exhibitions, platform integrations.", sectorCategory: "Software & SaaS", city: "San Francisco, CA", eventDate: "September 15-17, 2026", estimatedAttendance: "40,000", isAttendanceEstimated: false },
+        { eventName: "HubSpot INBOUND", website: "https://www.inbound.com", servicesOffered: "Digital marketing sessions, email marketing lectures, sales masterclasses, creator discussions.", sectorCategory: "Digital Marketing & Sales", city: "Boston, MA", eventDate: "September 8-11, 2026", estimatedAttendance: "11,000", isAttendanceEstimated: false },
+        { eventName: "Black Hat USA", website: "https://www.blackhat.com", servicesOffered: "Information security briefings, technical training, tool demonstrations, networking lounges.", sectorCategory: "Cybersecurity", city: "Las Vegas, NV", eventDate: "August 1-6, 2026", estimatedAttendance: "20,000", isAttendanceEstimated: false },
+        { eventName: "InfoComm", website: "https://www.infocommshow.org", servicesOffered: "A/V systems integration, professional sound design booths, staging panels, VR system demos.", sectorCategory: "A/V Systems & Broadcasting", city: "Orlando, FL", eventDate: "June 12-18, 2027", estimatedAttendance: "30,000", isAttendanceEstimated: false }
       ];
     }
 
@@ -150,7 +227,12 @@ app.post("/api/browse", async (req, res) => {
       fallbackResults = fallbackResults.map((item, idx) => ({
         eventName: `${item.eventName} (Set ${currentPage})`,
         website: item.website,
-        servicesOffered: `${item.servicesOffered}`
+        servicesOffered: `${item.servicesOffered}`,
+        sectorCategory: item.sectorCategory,
+        city: item.city,
+        eventDate: item.eventDate,
+        estimatedAttendance: item.estimatedAttendance,
+        isAttendanceEstimated: item.isAttendanceEstimated
       }));
     }
 
@@ -164,8 +246,8 @@ app.post("/api/research", async (req, res) => {
     return res.status(400).json({ error: "Event name is required" });
   }
 
-  // Support custom model or fallback to gemini-3.5-flash
-  const scanModel = model || "gemini-3.5-flash";
+  // Support custom model or fallback to gemini-3.8-flash
+  const scanModel = model || "gemini-3.8-flash";
   const currentSearchType = searchType || "event";
 
   try {
@@ -406,7 +488,7 @@ Each variation must:
 Return exactly 20 distinct variations inside a JSON array under the key "variations".`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.8-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -607,7 +689,7 @@ app.post("/api/find-more-contacts", async (req, res) => {
     return res.status(400).json({ error: "Company/Event name is required" });
   }
 
-  const model = "gemini-3.5-flash";
+  const model = "gemini-3.8-flash";
   const currentSearchType = searchType || "event";
   const existingNamesArray = Array.isArray(existingNames) ? existingNames : [];
   const existingListStr = existingNamesArray.length > 0 ? existingNamesArray.join(", ") : "None";
@@ -698,7 +780,7 @@ app.post("/api/find-more-contacts", async (req, res) => {
 
 // Helper to simulate website scraping using Gemini Search Grounding
 async function simulateScrapeWithGemini(url: string, companyName: string): Promise<any[]> {
-  const model = "gemini-3.5-flash";
+  const model = "gemini-3.8-flash";
   const prompt = `Research public contact information, executives, organizers, or key representatives for "${companyName || url}" (website: ${url}).
   Specifically, look up public emails, phone numbers, and LinkedIn profiles.
   
@@ -898,6 +980,86 @@ app.post("/api/firecrawl-scrape", async (req, res) => {
   }
 });
 
+// Treg Multi-Provider Waterfall Enrichment & Structured Discovery
+app.get("/api/treg/status", (_req, res) => {
+  const cfg = getTregConfig();
+  res.json({
+    configured: cfg.configured,
+    baseUrl: cfg.baseUrl,
+    maxCostPerCall: cfg.maxCostPerCall,
+  });
+});
+
+app.post("/api/treg/waterfall-enrich", async (req, res) => {
+  const { contacts, companyName, website, verifyEmails, maxCostPerCall } = req.body || {};
+  if (!contacts || !Array.isArray(contacts)) {
+    return res.status(400).json({ error: "Contacts array is required" });
+  }
+
+  const cfg = getTregConfig();
+  if (!cfg.configured) {
+    return res.status(503).json({
+      error: "Treg is not configured yet. Add TREG_TOKEN to your .env file (and Vercel env vars) to enable Waterfall Enrich.",
+      code: "TREG_NOT_CONFIGURED",
+    });
+  }
+
+  try {
+    console.log(
+      `[Treg Waterfall] Enriching ${contacts.length} contact(s) for ${companyName || website || "Unknown org"}`
+    );
+    const result = await waterfallEnrichContacts(contacts, {
+      companyName,
+      website,
+      verifyEmails: verifyEmails !== false,
+      maxCostPerCall,
+    });
+    res.json(result);
+  } catch (error: any) {
+    console.error("[Treg Waterfall] Error:", error);
+    res.status(500).json({
+      error: "Waterfall enrichment failed",
+      details: error?.message || String(error),
+    });
+  }
+});
+
+app.post("/api/treg/find-contacts", async (req, res) => {
+  const { companyName, website, existingNames, searchType, limit, maxCostPerCall } = req.body || {};
+  if (!companyName && !website) {
+    return res.status(400).json({ error: "companyName or website is required" });
+  }
+
+  const cfg = getTregConfig();
+  if (!cfg.configured) {
+    return res.status(503).json({
+      error: "Treg is not configured yet. Add TREG_TOKEN to your .env file (and Vercel env vars) to enable Waterfall Enrich.",
+      code: "TREG_NOT_CONFIGURED",
+    });
+  }
+
+  try {
+    console.log(
+      `[Treg Discover] Searching decision-makers for ${companyName || website} (${searchType || "event"})`
+    );
+    const result = await discoverContactsViaTreg({
+      companyName: companyName || "",
+      website,
+      existingNames: Array.isArray(existingNames) ? existingNames : [],
+      searchType: searchType === "vendor" ? "vendor" : "event",
+      limit: typeof limit === "number" ? limit : 6,
+      maxCostPerCall,
+    });
+    res.json(result);
+  } catch (error: any) {
+    console.error("[Treg Discover] Error:", error);
+    res.status(500).json({
+      error: "Failed to discover contacts via Treg",
+      details: error?.message || String(error),
+    });
+  }
+});
+
 // Vite middleware for development
 async function setupVite() {
   if (process.env.NODE_ENV !== "production") {
@@ -922,8 +1084,9 @@ if (!process.env.VERCEL) {
   // (api/extension) — nothing from the extension/firebase-admin graph is ever
   // imported here, so the core API can't be affected by it. The dynamic import
   // is guarded by !VERCEL so it never runs (or bundles into) the core function.
-  import("./server/extension.js").then(({ registerExtensionRoutes }) => {
+  Promise.all([import("./server/extension.js"), import("./server/websiteTraffic.js")]).then(([{ registerExtensionRoutes }, { registerWebsiteTrafficRoutes }]) => {
     registerExtensionRoutes(app, ai);
+    registerWebsiteTrafficRoutes(app);
     return setupVite();
   }).then(() => {
     app.listen(PORT, "0.0.0.0", () => {

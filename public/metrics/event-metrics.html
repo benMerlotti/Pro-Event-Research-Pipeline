@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Market Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d212a; --line:#2a2f3a;
+    --tx:#e8eaf0; --tx2:#9aa3b2; --tx3:#6b7383;
+    --acc:#4c8dff; --acc2:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --r:12px; --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7f9; --panel:#fff; --panel2:#f0f2f5; --line:#e2e5ea;
+           --tx:#12151b; --tx2:#5b6472; --tx3:#8a93a3; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--f);
+       font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+  h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+  h2{font-size:15px;margin:0 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--tx2);font-size:13px;margin:0}
+  .hint{color:var(--tx3);font-size:12px;margin:2px 0 0}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;
+         padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .stamp{font-size:12px;color:var(--tx3);text-align:right}
+  .stamp b{color:var(--tx2);font-weight:600}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:24px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+  .kpi .v{font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+  .kpi .l{font-size:11px;color:var(--tx2);margin-top:3px;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .n{font-size:11px;color:var(--tx3);margin-top:5px}
+  .up{color:var(--acc2)} .dn{color:var(--bad)}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+        padding:18px;margin-bottom:18px}
+  .card>.hd{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+
+  /* gap:0 so collapsed drill panels contribute no height; rows carry their own spacing */
+  .bars{display:flex;flex-direction:column;gap:0;margin-top:4px}
+  .row{display:grid;grid-template-columns:minmax(140px,190px) 1fr auto;gap:12px;align-items:center;
+       cursor:pointer;padding:3px 6px;margin:0 -6px 7px;border-radius:7px;
+       transition:background .15s ease}
+  .row:hover{background:var(--panel2)}
+  .row.on{background:var(--panel2);margin-bottom:2px}
+  .row .nm{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .nm i{font-style:normal;color:var(--tx3);font-size:10.5px;display:block;
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track{height:16px;background:var(--panel2);border-radius:4px;overflow:hidden;display:flex}
+  .seg{height:100%}
+  .s1{background:var(--acc)} .s2{background:#8b5cf6} .s3{background:#14b8a6}
+  .row .sc{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600;min-width:52px;
+           text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:5px}
+  .car{color:var(--tx3);font-size:9px;transition:transform .28s ease;display:inline-block}
+  .row.on .car{transform:rotate(180deg);color:var(--acc)}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--tx2)}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  /* inline accordion panel: sits directly beneath its own row */
+  .drill{max-height:0;opacity:0;overflow:hidden;margin:0;
+         transition:max-height .3s ease, opacity .2s ease, margin .3s ease}
+  .drill.on{max-height:600px;opacity:1;margin:0 0 10px}
+  .dbox{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--acc);
+        border-radius:8px;padding:12px 14px;overflow-x:auto}
+  .drill h3{font-size:11px;margin:0 0 8px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em}
+  .drill h3 span{color:var(--tx3);text-transform:none;letter-spacing:0;font-weight:400}
+  .drill table{background:transparent}
+  .drill th{border-bottom-color:var(--line)}
+  .drill tbody tr:last-child td{border-bottom:none}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-weight:600;color:var(--tx2);font-size:11px;text-transform:uppercase;
+     letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  .mut{color:var(--tx3)}
+
+  canvas{max-width:100%}
+  .chartbox{position:relative;height:290px}
+  .chartbox.tall{height:420px}
+
+  #q{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--tx);
+     border-radius:8px;padding:9px 12px;font-size:13px;font-family:var(--f);margin-bottom:12px}
+  #q:focus{outline:none;border-color:var(--acc)}
+  .full{max-height:520px;overflow:auto}
+  .full th{position:sticky;top:0;background:var(--panel);z-index:1}
+  .pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;
+        background:var(--panel2);color:var(--tx2);border:1px solid var(--line)}
+  .zero td{opacity:.5}
+
+  footer{color:var(--tx3);font-size:12px;line-height:1.6;border-top:1px solid var(--line);
+         padding-top:16px;margin-top:26px}
+  footer a{color:var(--tx2)}
+  footer h4{font-size:12px;color:var(--tx2);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+  footer ul{margin:0 0 14px;padding-left:18px}
+  .err{background:#3b1418;border:1px solid #7f1d1d;color:#fca5a5;padding:14px;border-radius:var(--r)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <p class="sub">Loading market data…</p>
+</div>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const fmt = n => n==null ? '—' : n.toLocaleString('en-US');
+const fmtC = n => n==null ? '—' : (n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1e3 ? Math.round(n/1e3)+'k' : n);
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let D = null;
+
+// Data arrives one of two ways:
+//   1. Bundled inline (the standalone build) — works when opened straight off disk.
+//   2. Fetched from ./data.json — the deployed build, so a refresh is a one-file swap.
+// boot() is invoked at the very END of this script: the inline path renders
+// synchronously, and render() reaches state declared further down.
+function boot(){
+  const bundled = document.getElementById('bundled-data');
+  if (bundled) {
+    try { D = JSON.parse(bundled.textContent); render(); }
+    catch(e){ fail('Bundled data is malformed: ' + esc(e.message)); }
+    return;
+  }
+  fetch('./data.json?v=' + Date.now())
+    .then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(d => { D = d; render(); })
+    .catch(e => {
+      const isFile = location.protocol === 'file:';
+      fail(esc(e.message) + (isFile
+        ? '<br><br>You opened this file directly from disk. Browsers block data loading over ' +
+          '<code>file://</code> for security, so this is expected — it is not a problem with the page.' +
+          '<br><br><b>To preview locally:</b> open Terminal, <code>cd</code> to this folder, run ' +
+          '<code>python3 -m http.server 8000</code>, then visit ' +
+          '<code>http://localhost:8000/event-metrics.html</code>.' +
+          '<br><br><b>Or just open <code>event-metrics-standalone.html</code></b> — same dashboard, ' +
+          'data baked in, works by double-clicking.' +
+          '<br><br>Once deployed to Vercel this version works normally.'
+        : '<br><br>Make sure <code>data.json</code> sits in the same folder as this page.'));
+    });
+}
+
+function fail(msg){
+  $('#app').innerHTML = '<div class="err"><b>Could not load data</b><br>' + msg + '</div>';
+}
+
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function render(){
+  const m = D.meta, ind = D.industry;
+  const live = D.categories.filter(c=>c.shows>0);
+  const totNSF = live.reduce((a,c)=>a+c.total_nsf,0);
+  const totAtt = live.reduce((a,c)=>a+c.total_attendees,0);
+  const totExh = live.reduce((a,c)=>a+c.total_exhibitors,0);
+
+  $('#app').innerHTML = `
+  <header>
+    <div>
+      <h1>Event Market Intelligence</h1>
+      <p class="sub">Which industries to work — sized from the ${m.universe} largest U.S. trade shows</p>
+    </div>
+    <div class="stamp">
+      Show data: <b>${m.show_year} actuals</b><br>
+      Last refreshed: <b>${m.generated}</b>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v up">+${ind.forecast_2026_pct}%</div>
+      <div class="l">2026 industry forecast</div><div class="n">CEIR Total Index</div></div>
+    <div class="kpi"><div class="v">${m.universe}</div>
+      <div class="l">Shows tracked</div><div class="n">Largest U.S. shows by floor space</div></div>
+    <div class="kpi"><div class="v">${fmtC(totNSF)}</div>
+      <div class="l">Sq. ft. of floor</div><div class="n">Net exhibit space, combined</div></div>
+    <div class="kpi"><div class="v">${fmtC(totAtt)}</div>
+      <div class="l">Attendees</div><div class="n">${fmtC(totExh)} exhibiting companies</div></div>
+    <div class="kpi"><div class="v up">${ind.organizers_expecting_growth_2026_pct}%</div>
+      <div class="l">Organizers expect growth</div><div class="n">UFI Barometer, U.S. sample</div></div>
+    <div class="kpi"><div class="v">${ind.cancellation_rate_pct}%</div>
+      <div class="l">Cancellation rate</div><div class="n">Q3 2025, down from 1.5%</div></div>
+  </div>
+
+  <div class="card">
+    <div class="hd">
+      <h2>Sales priority by category</h2>
+      <p class="hint">Percentile-ranked blend of how many big shows exist (40%), median floor size as a budget
+      proxy (35%), and median attendance (25%). Click any row to expand its biggest shows.</p>
+    </div>
+    <div class="bars" id="prio"></div>
+    <div class="legend">
+      <span><i class="dot s1"></i>Prospect volume</span>
+      <span><i class="dot s2"></i>Budget capacity</span>
+      <span><i class="dot s3"></i>Audience size</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd"><h2>Where the floor space is</h2>
+        <p class="hint">Total net sq. ft. by category group</p></div>
+      <div class="chartbox"><canvas id="cGroup"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Host cities</h2>
+        <p class="hint">Top 12 metros by number of major shows</p></div>
+      <div class="chartbox"><canvas id="cCity"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>Booking calendar</h2>
+      <p class="hint">When these shows happen. Organizers commission video 3–6 months out, so the
+      outreach window is the shaded months ahead of each peak.</p></div>
+    <div class="chartbox"><canvas id="cMonth"></canvas></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd"><h2>Industry recovery vs. 2019</h2>
+        <p class="hint">CEIR Index components, Q3 2025. Exhibitor counts have recovered
+        furthest; organizer revenue is still the laggard.</p></div>
+      <div class="chartbox"><canvas id="cRec"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Where organizer money is moving</h2>
+        <p class="hint">Share of U.S. organizers reporting a &gt;5% increase. Sponsorship is
+        growing more than twice as fast as booth space — that is the budget line video sits in.</p></div>
+      <div class="chartbox"><canvas id="cRev"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>All ${D.categories.length} categories</h2>
+      <p class="hint">Every search category in the pipeline. Greyed rows have no show large enough
+      to make this list — their events exist, they are just smaller than the cutoff.</p></div>
+    <input id="q" placeholder="Filter categories, groups, or cities…" autocomplete="off">
+    <div class="full"><table id="tbl">
+      <thead><tr>
+        <th data-k="category">Category</th><th data-k="group">Group</th>
+        <th class="n" data-k="score">Score</th><th class="n" data-k="shows">Shows</th>
+        <th class="n" data-k="median_nsf">Median NSF</th><th class="n" data-k="total_nsf">Total NSF</th>
+        <th class="n" data-k="median_attendees">Median Att.</th><th class="n" data-k="total_attendees">Total Att.</th>
+      </tr></thead><tbody></tbody>
+    </table></div>
+  </div>
+
+  <footer>
+    <h4>How to read this</h4>
+    <p>Every show-level number is 2025 actuals for the ${m.universe} largest U.S. trade shows by net square
+    footage. That is the top of the market, not the whole market — a category showing zero here still runs
+    events, they are simply below the size cutoff. Category assignments are ours, mapped from show name and
+    organizer onto the pipeline's search categories.</p>
+    <p><b>The score is relative, not absolute.</b> It ranks categories against each other on prospect volume,
+    show size, and audience. A category with one enormous show (Consumer Electronics = CES) scores lower than
+    its biggest prize deserves, because the score rewards having many shows to work. Read the score for
+    <i>where to spend a quarter of prospecting</i>, and the drill-down lists for <i>which single events to
+    chase regardless</i>.</p>
+    <p><b>What is not here.</b> Per-category year-over-year growth is not published free — CEIR sells it inside
+    the Index Dashboard ($150 for non-members, free to IAEE members). The industry-wide growth and recovery
+    figures above come from CEIR's public press releases.</p>
+    <h4>Sources</h4>
+    <ul>${m.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> — ${esc(s.used_for)}</li>`).join('')}</ul>
+  </footer>`;
+
+  buildPriority();
+  buildTable();
+  charts();
+}
+
+/* ---------- priority bars + inline accordion ---------- */
+function buildPriority(){
+  const rows = D.categories.filter(c=>c.shows>0).slice(0,18);
+  const prio = $('#prio');
+
+  // Each category renders as a row immediately followed by its own collapsed
+  // panel, so the drill-down opens directly beneath the row that was clicked.
+  prio.innerHTML = rows.map((c,i)=>{
+    const p=c.score_parts, tot=p.volume+p.budget+p.audience||1;
+    const w=x=>(x/tot*100).toFixed(1);
+    return `<div class="row" data-i="${i}" role="button" tabindex="0"
+                 aria-expanded="false" aria-controls="drill-${i}">
+      <div class="nm">${esc(c.category)}<i>${esc(c.group)}</i></div>
+      <div class="track" style="width:${Math.max(12,c.score)}%">
+        <div class="seg s1" style="width:${w(p.volume)}%"></div>
+        <div class="seg s2" style="width:${w(p.budget)}%"></div>
+        <div class="seg s3" style="width:${w(p.audience)}%"></div>
+      </div>
+      <div class="sc">${c.score}<span class="car">▼</span></div>
+    </div>
+    <div class="drill" id="drill-${i}" data-p="${i}"></div>`;
+  }).join('');
+
+  function panelHTML(c){
+    const n = c.top_shows.length;
+    return `<div class="dbox">
+      <h3>Largest shows <span>— ${n} of ${c.shows} in ${esc(c.category)}</span></h3>
+      <table><thead><tr><th>Show</th><th>Organizer</th><th>When &amp; where</th>
+      <th class="n">NSF</th><th class="n">Exhibitors</th><th class="n">Attendees</th></tr></thead>
+      <tbody>${c.top_shows.map(s=>`<tr>
+        <td><b>${esc(s.show)}</b></td><td class="mut">${esc(s.organizer)}</td>
+        <td class="mut">${esc(s.date)}<br>${esc(s.city)}, ${esc(s.state)}</td>
+        <td class="n">${fmt(s.nsf)}</td><td class="n">${fmt(s.exhibitors)}</td>
+        <td class="n">${fmt(s.attendees)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function toggle(r){
+    const i = +r.dataset.i;
+    const panel = prio.querySelector('.drill[data-p="'+i+'"]');
+    const wasOpen = r.classList.contains('on');
+
+    // accordion: only one open at a time
+    prio.querySelectorAll('.row.on').forEach(x=>{
+      x.classList.remove('on'); x.setAttribute('aria-expanded','false');
+    });
+    prio.querySelectorAll('.drill.on').forEach(x=>x.classList.remove('on'));
+    if (wasOpen) return;                    // clicking the open row closes it
+
+    if (!panel.innerHTML) panel.innerHTML = panelHTML(rows[i]);  // build once, then reuse
+    r.classList.add('on');
+    r.setAttribute('aria-expanded','true');
+    panel.classList.add('on');
+  }
+
+  prio.addEventListener('click', e=>{
+    const r = e.target.closest('.row');
+    if (r) toggle(r);
+  });
+  prio.addEventListener('keydown', e=>{
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const r = e.target.closest('.row');
+    if (r) { e.preventDefault(); toggle(r); }
+  });
+}
+
+/* ---------- full table ---------- */
+let sortK='score', sortDir=-1;
+function buildTable(){
+  const tb = $('#tbl tbody');
+  const draw = ()=>{
+    const q = ($('#q').value||'').toLowerCase();
+    const rows = D.categories
+      .filter(c => !q || c.category.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))
+      .sort((a,b)=>{
+        const av=a[sortK]??-1, bv=b[sortK]??-1;
+        if(typeof av==='string') return sortDir*av.localeCompare(bv);
+        return sortDir*(av-bv);
+      });
+    tb.innerHTML = rows.map(c=>`<tr class="${c.shows?'':'zero'}">
+      <td><b>${esc(c.category)}</b></td>
+      <td><span class="pill">${esc(c.group)}</span></td>
+      <td class="n">${c.score??'—'}</td><td class="n">${c.shows||'—'}</td>
+      <td class="n">${c.median_nsf?fmt(c.median_nsf):'—'}</td>
+      <td class="n">${c.total_nsf?fmt(c.total_nsf):'—'}</td>
+      <td class="n">${c.median_attendees?fmt(c.median_attendees):'—'}</td>
+      <td class="n">${c.total_attendees?fmt(c.total_attendees):'—'}</td></tr>`).join('');
+  };
+  $('#q').addEventListener('input', draw);
+  [...document.querySelectorAll('#tbl th')].forEach(th=>{
+    th.style.cursor='pointer';
+    th.addEventListener('click',()=>{
+      const k=th.dataset.k;
+      if(k===sortK) sortDir*=-1; else {sortK=k; sortDir = k==='category'||k==='group' ? 1 : -1;}
+      draw();
+    });
+  });
+  draw();
+}
+
+/* ---------- charts ---------- */
+function charts(){
+  const tx=css('--tx2'), line=css('--line'), acc=css('--acc');
+  Chart.defaults.color = tx;
+  Chart.defaults.font.family = css('--f') || 'system-ui';
+  Chart.defaults.font.size = 11;
+  const grid = {color:line, drawBorder:false};
+  const noGrid = {display:false};
+
+  const g = D.groups.filter(x=>x.total_nsf>0);
+  new Chart($('#cGroup'), {
+    type:'bar',
+    data:{labels:g.map(x=>x.group.replace(/,.*/,'').replace(' & ',' / ')),
+      datasets:[{data:g.map(x=>x.total_nsf), backgroundColor:acc, borderRadius:4, barThickness:'flex'}]},
+    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>fmt(c.raw)+' sq ft'}}},
+      scales:{x:{grid, ticks:{callback:v=>fmtC(v)}}, y:{grid:noGrid}}}
+  });
+
+  const ct = D.cities.slice(0,12);
+  new Chart($('#cCity'), {
+    type:'bar',
+    data:{labels:ct.map(x=>x.metro),
+      datasets:[{data:ct.map(x=>x.shows), backgroundColor:'#8b5cf6', borderRadius:4}]},
+    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+' shows · '+fmtC(ct[c.dataIndex].total_nsf)+' sq ft'}}},
+      scales:{x:{grid}, y:{grid:noGrid}}}
+  });
+
+  const mo = D.months;
+  new Chart($('#cMonth'), {
+    type:'bar',
+    data:{labels:mo.map(x=>x.month.slice(0,3)),
+      datasets:[
+        {label:'Shows', data:mo.map(x=>x.shows), backgroundColor:acc, borderRadius:4, yAxisID:'y'},
+        {label:'Floor space (sq ft)', data:mo.map(x=>x.total_nsf), type:'line', yAxisID:'y1',
+         borderColor:'#14b8a6', backgroundColor:'#14b8a6', tension:.35, pointRadius:3, borderWidth:2}
+      ]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom', labels:{boxWidth:10, boxHeight:10, usePointStyle:true}}},
+      scales:{x:{grid:noGrid},
+        y:{position:'left', grid, title:{display:true,text:'Shows'}},
+        y1:{position:'right', grid:noGrid, ticks:{callback:v=>fmtC(v)}}}}
+  });
+
+  const i = D.industry;
+  const rec = [['Exhibitors',i.vs_2019_exhibitors_pct],['Net sq. ft.',i.vs_2019_nsf_pct],
+               ['Total Index',i.vs_2019_total_index_pct],['Attendees',i.vs_2019_attendees_pct],
+               ['Real revenue',i.vs_2019_real_revenue_pct]];
+  new Chart($('#cRec'), {
+    type:'bar',
+    data:{labels:rec.map(r=>r[0]),
+      datasets:[{data:rec.map(r=>r[1]), borderRadius:4,
+        backgroundColor:rec.map(r=>r[1]>-8?'#22c55e':r[1]>-13?'#f59e0b':'#ef4444')}]},
+    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+'% vs 2019'}}},
+      scales:{x:{grid, max:0, ticks:{callback:v=>v+'%'}}, y:{grid:noGrid}}}
+  });
+
+  const rv = [['Sponsorship revenue',i.sponsorship_revenue_up_5pct_or_more],
+              ['Booth space revenue',i.space_revenue_up_5pct_or_more],
+              ['Organizers adding staff',i.organizers_adding_staff_pct],
+              ['Organizers using AI',i.organizers_using_ai_pct]];
+  new Chart($('#cRev'), {
+    type:'bar',
+    data:{labels:rv.map(r=>r[0]),
+      datasets:[{data:rv.map(r=>r[1]), borderRadius:4,
+        backgroundColor:['#22c55e','#4c8dff','#8b5cf6','#14b8a6']}]},
+    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+'% of U.S. organizers'}}},
+      scales:{x:{grid, max:100, ticks:{callback:v=>v+'%'}}, y:{grid:noGrid}}}
+  });
+}
+
+/* every declaration above is now initialised — safe to start */
+boot();
+
+new ResizeObserver(() => parent.postMessage(
+  {type:'metrics-height', h: document.body.scrollHeight}, '*'
+)).observe(document.body);
+</script>
+</body>
+</html>

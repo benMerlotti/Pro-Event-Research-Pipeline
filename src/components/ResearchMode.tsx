@@ -297,11 +297,15 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
   const [savedEventsExpanded, setSavedEventsExpanded] = useState(true);
   const [projectName, setProjectName] = useState('');
   const [copiedContactIdx, setCopiedContactIdx] = useState<number | null>(null);
-  const [selectedModel, setSelectedModel] = useState('gemini-3.5-flash');
+  const [selectedModel, setSelectedModel] = useState('gemini-3.8-flash');
   const [leftActiveTab, setLeftActiveTab] = useState<'cue' | 'scans' | 'pipeline'>('cue');
   const [scannedList, setScannedList] = useState<any[]>([]);
   const [searchType, setSearchType] = useState<'event' | 'vendor'>('event');
   
+  // List Editor Sorting & Live Search Filter
+  const [listSortBy, setListSortBy] = useState<'a-z' | 'z-a' | 'recent'>('a-z');
+  const [listSearch, setListSearch] = useState('');
+
   // Cue Selection Scan Mode States
   const [cueSelectModeActive, setCueSelectModeActive] = useState(false);
   const [selectedCueItems, setSelectedCueItems] = useState<ResearchCueItem[]>([]);
@@ -321,6 +325,40 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
   const filteredScans = scannedList.filter(scan => 
     !scan?.eventName || !savedEvents.some(saved => saved?.eventName?.toLowerCase() === scan.eventName.toLowerCase())
   );
+
+  // Helper to filter by name live and sort by A-Z, Z-A, or Recently Added
+  const sortAndFilterItems = <T extends { eventName?: string; createdAt?: any }>(items: T[]): T[] => {
+    let result = items;
+    if (listSearch.trim()) {
+      const q = listSearch.trim().toLowerCase();
+      result = result.filter(item => (item.eventName || '').toLowerCase().includes(q));
+    }
+    const sorted = [...result];
+    if (listSortBy === 'a-z') {
+      sorted.sort((a, b) => (a.eventName || '').localeCompare(b.eventName || ''));
+    } else if (listSortBy === 'z-a') {
+      sorted.sort((a, b) => (b.eventName || '').localeCompare(a.eventName || ''));
+    } else if (listSortBy === 'recent') {
+      sorted.sort((a, b) => {
+        const getMillis = (item: any) => {
+          if (!item?.createdAt) return 0;
+          if (typeof item.createdAt.toMillis === 'function') return item.createdAt.toMillis();
+          if (item.createdAt.seconds) return item.createdAt.seconds * 1000;
+          if (typeof item.createdAt === 'number') return item.createdAt;
+          const d = new Date(item.createdAt).getTime();
+          return isNaN(d) ? 0 : d;
+        };
+        const diff = getMillis(b) - getMillis(a);
+        if (diff !== 0) return diff;
+        return (a.eventName || '').localeCompare(b.eventName || '');
+      });
+    }
+    return sorted;
+  };
+
+  const displayedCue = sortAndFilterItems(filteredCue);
+  const displayedScans = sortAndFilterItems(filteredScans);
+  const displayedPipeline = sortAndFilterItems(savedEvents);
   
   const [simulationMode, setSimulationMode] = useState<boolean>(() => localStorage.getItem('research_sim_mode') === 'true');
   const [spendingCapError, setSpendingCapError] = useState<string | null>(null);
@@ -351,10 +389,12 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
   const [isScrapingFirecrawl, setIsScrapingFirecrawl] = useState(false);
   const [isScrapeDropdownOpen, setIsScrapeDropdownOpen] = useState(false);
   const [customScrapeUrl, setCustomScrapeUrl] = useState('');
+  const [isWaterfallEnriching, setIsWaterfallEnriching] = useState(false);
+  const [isWaterfallDropdownOpen, setIsWaterfallDropdownOpen] = useState(false);
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importModalContacts, setImportModalContacts] = useState<ImportModalContact[]>([]);
-  const [importModalSource, setImportModalSource] = useState<'firecrawl' | 'findMore'>('firecrawl');
+  const [importModalSource, setImportModalSource] = useState<'firecrawl' | 'findMore' | 'treg'>('firecrawl');
 
   const [projects, setProjects] = useState<any[]>([]);
   const [isTransferDropdownOpen, setIsTransferDropdownOpen] = useState(false);
@@ -393,11 +433,11 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
   const handleSelectAllListItems = () => {
     let ids: string[] = [];
     if (leftActiveTab === 'cue') {
-      ids = filteredCue.map(c => c.cueId);
+      ids = displayedCue.map(c => c.cueId);
     } else if (leftActiveTab === 'scans') {
-      ids = filteredScans.map(s => s.scanId);
+      ids = displayedScans.map(s => s.scanId);
     } else if (leftActiveTab === 'pipeline') {
-      ids = savedEvents.map(e => e.eventId);
+      ids = displayedPipeline.map(e => e.eventId);
     }
     setSelectedListItems(ids);
   };
@@ -1068,6 +1108,173 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
     }
   };
 
+  const handleTregWaterfallEnrich = async (silentOnFinish = false): Promise<any[] | null> => {
+    if (!result || !result.contacts || result.contacts.length === 0) return null;
+
+    setIsWaterfallEnriching(true);
+    setVerifyStatusMessage("Running Treg Waterfall Enrich across 35+ B2B providers (Profile, Email, Phone & Verify)...");
+
+    try {
+      const response = await fetch('/api/treg/waterfall-enrich', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contacts: result.contacts,
+          companyName: result.eventName,
+          website: result.website || '',
+          verifyEmails: true,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.error || `Waterfall Enrich failed (${response.status})`);
+      }
+
+      const updatedContacts = Array.isArray(data?.contacts) ? data.contacts : result.contacts;
+      const updatedResult = { ...result, contacts: updatedContacts };
+      setResult(updatedResult);
+
+      if (multipleResults.length > 0) {
+        setMultipleResults(
+          multipleResults.map((item, idx) =>
+            idx === currentResultIndex || item.eventName === result.eventName
+              ? { ...item, contacts: updatedContacts }
+              : item
+          )
+        );
+      }
+
+      const evId = (result as any).eventId;
+      if (evId && user && activeProjectId) {
+        try {
+          const eventRef = doc(db, 'users', user.uid, 'projects', activeProjectId, 'events', evId);
+          await setDoc(eventRef, { contacts: updatedContacts }, { merge: true });
+        } catch (err) {
+          console.error("Failed to update contacts on saved event:", err);
+        }
+      } else {
+        await saveToScans(updatedResult);
+      }
+
+      if (!silentOnFinish) {
+        const s = data?.summary;
+        const providersStr = s?.providersUsed?.length ? ` via ${s.providersUsed.join(', ')}` : '';
+        const budgetNote = s?.budgetStopped ? ' (stopped at spend cap)' : '';
+        setVerifyStatusMessage(
+          `Waterfall Enrich complete! +${s?.emailsAdded ?? 0} email(s), +${s?.phonesAdded ?? 0} phone(s), +${s?.socialsAdded ?? 0} LinkedIn, ${s?.emailsVerified ?? 0} verified${providersStr}${budgetNote}.`
+        );
+        setTimeout(() => setVerifyStatusMessage(null), 8000);
+      }
+
+      return updatedContacts;
+    } catch (err: any) {
+      console.error("Treg Waterfall Enrich error:", err);
+      setVerifyStatusMessage(`Waterfall Enrich: ${err?.message || "Failed to enrich contacts"}`);
+      setTimeout(() => setVerifyStatusMessage(null), 7000);
+      return null;
+    } finally {
+      if (!silentOnFinish) setIsWaterfallEnriching(false);
+    }
+  };
+
+  const handleTregDiscoverContacts = async (baselineContacts?: any[]) => {
+    if (!result) return;
+
+    setIsWaterfallEnriching(true);
+    setVerifyStatusMessage(`Discovering decision-makers for ${result.eventName} via Treg (26+ B2B providers)...`);
+
+    const currentContacts = baselineContacts || result.contacts || [];
+    const existingNames = currentContacts.map((c: any) => c.name).filter(Boolean);
+
+    try {
+      const response = await fetch('/api/treg/find-contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: result.eventName,
+          website: result.website || '',
+          existingNames,
+          searchType: result.searchType || 'event',
+          limit: 6,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.error || `Contact discovery failed (${response.status})`);
+      }
+
+      const foundContacts = Array.isArray(data?.contacts) ? data.contacts : [];
+      const processed: ImportModalContact[] = [];
+
+      foundContacts.forEach((fc: any) => {
+        if (!fc?.name) return;
+        const existing = currentContacts.find(
+          (cc: any) => cc.name && cc.name.toLowerCase().trim() === fc.name.toLowerCase().trim()
+        );
+
+        if (existing) {
+          const enrichedFields: string[] = [];
+          if (!existing.email && fc.email) enrichedFields.push("email");
+          if (!existing.phone && fc.phone) enrichedFields.push("phone");
+          if (!existing.social && fc.social) enrichedFields.push("social");
+
+          if (enrichedFields.length > 0) {
+            processed.push({
+              role: existing.role || fc.role || "",
+              name: existing.name,
+              email: existing.email || fc.email || "",
+              phone: existing.phone || fc.phone || "",
+              social: existing.social || fc.social || "",
+              selected: true,
+              isNew: false,
+              enrichedFields,
+            });
+          }
+        } else {
+          processed.push({
+            role: fc.role || "",
+            name: fc.name,
+            email: fc.email || "",
+            phone: fc.phone || "",
+            social: fc.social || "",
+            selected: true,
+            isNew: true,
+          });
+        }
+      });
+
+      if (processed.length > 0) {
+        setImportModalContacts(processed);
+        setImportModalSource('treg');
+        setIsImportModalOpen(true);
+        const providersStr = data?.providersUsed?.length ? ` via ${data.providersUsed.join(', ')}` : '';
+        setVerifyStatusMessage(`Waterfall Discovery found ${processed.length} contact(s)${providersStr}. Ready to import.`);
+      } else {
+        const domainNote = data?.resolvedDomain ? ` (${data.resolvedDomain})` : '';
+        setVerifyStatusMessage(`Waterfall Discovery complete${domainNote}: No new decision-makers found beyond your current roster.`);
+      }
+      setTimeout(() => setVerifyStatusMessage(null), 6000);
+    } catch (err: any) {
+      console.error("Treg Discover Contacts error:", err);
+      setVerifyStatusMessage(`Waterfall Discovery: ${err?.message || "Failed to discover contacts"}`);
+      setTimeout(() => setVerifyStatusMessage(null), 7000);
+    } finally {
+      setIsWaterfallEnriching(false);
+    }
+  };
+
+  const handleTregFullWaterfall = async () => {
+    if (!result) return;
+    let latestContacts = result.contacts || [];
+    if (latestContacts.length > 0) {
+      const enriched = await handleTregWaterfallEnrich(true);
+      if (enriched) latestContacts = enriched;
+    }
+    await handleTregDiscoverContacts(latestContacts);
+  };
+
   const handleConfirmImport = async () => {
     if (!result) return;
     const selectedToImport = importModalContacts.filter(c => c.selected);
@@ -1148,7 +1355,12 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
 
     setIsImportModalOpen(false);
     
-    const sourceLabel = importModalSource === 'firecrawl' ? 'Site Scrape' : 'LinkedIn Search';
+    const sourceLabel =
+      importModalSource === 'firecrawl'
+        ? 'Site Scrape'
+        : importModalSource === 'treg'
+          ? 'Waterfall Enrich'
+          : 'LinkedIn Search';
     setVerifyStatusMessage(`${sourceLabel} Import Complete! Imported ${addedCount} new contact(s) and enriched ${enrichedCount} contact(s).`);
     setTimeout(() => setVerifyStatusMessage(null), 6000);
   };
@@ -1541,7 +1753,7 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
         ...doc.data(),
         eventId: doc.id,
         docId: doc.id
-      } as SavedEvent));
+      } as unknown as SavedEvent));
       // Sort A-Z by eventName
       list.sort((a, b) => a.eventName.localeCompare(b.eventName));
       setSavedEvents(list);
@@ -1561,7 +1773,7 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
         ...doc.data(),
         cueId: doc.id,
         docId: doc.id
-      } as ResearchCueItem));
+      } as unknown as ResearchCueItem));
       // Sort A-Z by eventName
       list.sort((a, b) => a.eventName.localeCompare(b.eventName));
       setResearchCue(list);
@@ -1932,7 +2144,7 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
           body: JSON.stringify({ 
             eventName: name, 
             filters, 
-            model: 'gemini-3.5-flash', 
+            model: selectedModel, 
             searchType 
           })
         });
@@ -2035,6 +2247,26 @@ const ResearchMode: React.FC<ResearchModeProps> = ({ activeProjectId, setActiveP
         status: 'Initial',
         createdAt: serverTimestamp()
       });
+
+      // Sync eventDate and website to user's matching claimed_leads record
+      try {
+        const claimSnap = await getDocs(fsQuery(
+          collection(db, 'claimed_leads'),
+          where('claimedBy', '==', user.uid)
+        ));
+        const matches = claimSnap.docs.filter(d =>
+          isLeadMatch(
+            { eventName: result.eventName, website: result.website },
+            { eventName: d.data().eventName, website: d.data().website }
+          )
+        );
+        await Promise.all(matches.map(d => updateDoc(d.ref, {
+          eventDate: result.date || '',
+          website: result.website || d.data().website || '',
+        })));
+      } catch (err) {
+        console.warn("Failed to sync eventDate to claimed_leads:", err);
+      }
 
       // Remove from scans and cue
       const scanInList = scannedList.find(s => s.eventName.toLowerCase() === result.eventName.toLowerCase());
@@ -2402,7 +2634,7 @@ Pro Event Research Team`;
         return;
       }
 
-      const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl.claimedAt));
+      const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl));
       const claimedInCsv = parsedNames.filter(name =>
         activeClaimedLeadsList.some(cl => isLeadMatch({ eventName: name }, { eventName: cl.eventName, website: cl.website }))
       );
@@ -2442,7 +2674,7 @@ Pro Event Research Team`;
       return;
     }
 
-    const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl.claimedAt));
+    const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl));
     const claimedMatchesInInput = eventNames.filter(name =>
       activeClaimedLeadsList.some(cl => isLeadMatch({ eventName: name }, { eventName: cl.eventName, website: cl.website }))
     );
@@ -2536,7 +2768,7 @@ Pro Event Research Team`;
           body: JSON.stringify({ 
             eventName: name, 
             filters, 
-            model: 'gemini-3.5-flash', 
+            model: selectedModel, 
             searchType: currentSearchType 
           })
         });
@@ -2674,6 +2906,78 @@ Pro Event Research Team`;
             </button>
           </div>
 
+          {/* Sorting & Live-Search Filter System */}
+          <div className="shrink-0 flex flex-col gap-2 pt-0.5 pb-0.5">
+            {/* Live Search Field */}
+            <div className="relative flex items-center">
+              <Search className="h-3.5 w-3.5 text-slate-500 absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search list by name..."
+                className="w-full pl-8 pr-7 py-1.5 bg-zinc-950/70 border border-white/10 rounded-xl text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all shadow-inner"
+              />
+              {listSearch && (
+                <button
+                  type="button"
+                  onClick={() => setListSearch('')}
+                  className="absolute right-2 p-0.5 text-slate-400 hover:text-white rounded transition-colors cursor-pointer"
+                  title="Clear search"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Sorting Buttons */}
+            <div className="flex items-center gap-1 bg-zinc-950/60 p-1 border border-white/5 rounded-xl">
+              <span className="text-[9px] font-bold text-slate-500 uppercase px-1.5 shrink-0 select-none">
+                Sort:
+              </span>
+              <button
+                type="button"
+                onClick={() => setListSortBy('a-z')}
+                className={cn(
+                  "flex-1 py-1 px-1 rounded-lg text-[9.5px] font-semibold transition-all text-center cursor-pointer select-none",
+                  listSortBy === 'a-z'
+                    ? "bg-white/15 text-white font-bold border border-white/20 shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
+                )}
+                title="Sort A to Z"
+              >
+                A-Z
+              </button>
+              <button
+                type="button"
+                onClick={() => setListSortBy('z-a')}
+                className={cn(
+                  "flex-1 py-1 px-1 rounded-lg text-[9.5px] font-semibold transition-all text-center cursor-pointer select-none",
+                  listSortBy === 'z-a'
+                    ? "bg-white/15 text-white font-bold border border-white/20 shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
+                )}
+                title="Sort Z to A"
+              >
+                Z-A
+              </button>
+              <button
+                type="button"
+                onClick={() => setListSortBy('recent')}
+                className={cn(
+                  "flex-1 py-1 px-1 rounded-lg text-[9.5px] font-semibold transition-all text-center cursor-pointer select-none flex items-center justify-center gap-1",
+                  listSortBy === 'recent'
+                    ? "bg-white/15 text-white font-bold border border-white/20 shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
+                )}
+                title="Sort by Recently Added"
+              >
+                <Clock className="h-2.5 w-2.5 shrink-0" />
+                <span>Recent</span>
+              </button>
+            </div>
+          </div>
+
           {/* List Editor Selection Active Bar */}
           {listSelectMode && (
             <div className="shrink-0 p-3 bg-zinc-950/80 border border-white/10 rounded-2xl flex flex-col gap-2.5 shadow-inner">
@@ -2801,12 +3105,14 @@ Pro Event Research Team`;
                   "flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5 mt-1 rounded-xl p-1 transition-all duration-300",
                   (cueSelectModeActive || listSelectMode) ? "border-2 border-primary/30 bg-[#0c0d12]/50 shadow-[0_0_15px_rgba(var(--primary-rgb),0.1)]" : ""
                 )}>
-                  {filteredCue.length === 0 ? (
+                  {displayedCue.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-white/5 flex flex-col items-center justify-center p-4 text-center select-none h-32">
-                      <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">No items cued</span>
+                      <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">
+                        {listSearch ? `No items match "${listSearch}"` : "No items cued"}
+                      </span>
                     </div>
                   ) : (
-                    filteredCue.map((ev) => {
+                    displayedCue.map((ev) => {
                       const isSelected = queryText.toLowerCase() === ev.eventName.toLowerCase();
                       const isCueItemSelected = selectedCueItems.some(c => c.cueId === ev.cueId);
                       const selectionIndex = selectedCueItems.findIndex(c => c.cueId === ev.cueId);
@@ -2908,13 +3214,15 @@ Pro Event Research Team`;
 
             {leftActiveTab === 'scans' && (
               <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5 mt-1">
-                {filteredScans.length === 0 ? (
+                {displayedScans.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-white/5 flex flex-col items-center justify-center p-4 text-center select-none h-32">
                     <Search className="h-5 w-5 text-slate-700 mb-1.5" />
-                    <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">No scans finished yet</span>
+                    <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">
+                      {listSearch ? `No scans match "${listSearch}"` : "No scans finished yet"}
+                    </span>
                   </div>
                 ) : (
-                  filteredScans.map((ev) => {
+                  displayedScans.map((ev) => {
                     const isSelected = result && (result.eventName.toLowerCase() === ev.eventName.toLowerCase());
                     const isInPipeline = savedEvents.some(s => s.eventName.toLowerCase() === ev.eventName.toLowerCase());
                     return (
@@ -2993,13 +3301,15 @@ Pro Event Research Team`;
 
             {leftActiveTab === 'pipeline' && (
               <div className="flex-1 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5 mt-1">
-                {savedEvents.length === 0 ? (
+                {displayedPipeline.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-white/5 flex flex-col items-center justify-center p-4 text-center select-none h-32">
                     <Bookmark className="h-5 w-5 text-slate-700 mb-1.5" />
-                    <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">No events saved to pipeline</span>
+                    <span className="text-[9px] text-slate-600 font-bold uppercase tracking-wider">
+                      {listSearch ? `No leads match "${listSearch}"` : "No events saved to pipeline"}
+                    </span>
                   </div>
                 ) : (
-                  savedEvents.map((ev) => {
+                  displayedPipeline.map((ev) => {
                     const isSelected = result && (result.eventName === ev.eventName || (result as any).eventId === ev.eventId);
                     return (
                       <div key={ev.eventId} className="relative group select-text">
@@ -3569,7 +3879,7 @@ Pro Event Research Team`;
                           <button
                             type="button"
                             onClick={() => handleFirecrawlScrape()}
-                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || !result || !result.website}
+                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching || !result || !result.website}
                             className="px-3 py-1.5 rounded-l-lg text-[10px] font-bold tracking-wider transition-all uppercase flex items-center gap-1.5 border border-amber-500/25 border-r-0 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 active:scale-[0.98] cursor-pointer"
                           >
                             <Flame className="h-3 w-3 shrink-0 text-amber-500 animate-pulse" />
@@ -3579,7 +3889,7 @@ Pro Event Research Team`;
                           <button
                             type="button"
                             onClick={() => setIsScrapeDropdownOpen(!isScrapeDropdownOpen)}
-                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || !result}
+                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching || !result}
                             className="px-2 py-1.5 rounded-r-lg text-[10px] font-bold tracking-wider transition-all border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 active:scale-[0.98] cursor-pointer border-l-white/10 flex items-center justify-center"
                           >
                             <ChevronDown className="h-3 w-3 text-amber-500 shrink-0 transition-transform duration-200" style={{ transform: isScrapeDropdownOpen ? 'rotate(180deg)' : 'rotate(0)' }} />
@@ -3622,7 +3932,7 @@ Pro Event Research Team`;
                           <button
                             type="button"
                             onClick={() => setIsToolDropdownOpen(!isToolDropdownOpen)}
-                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || !result || !result.contacts || result.contacts.length === 0}
+                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching || !result || !result.contacts || result.contacts.length === 0}
                             className="px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-wider transition-all uppercase flex items-center gap-1.5 border border-primary/20 bg-primary/10 hover:bg-primary/25 hover:border-primary/40 text-primary active:scale-[0.98] cursor-pointer"
                           >
                             <Zap className="h-3 w-3 shrink-0 text-primary animate-pulse" />
@@ -3680,6 +3990,62 @@ Pro Event Research Team`;
                             </>
                           )}
                         </div>
+
+                        <div className="relative inline-block">
+                          <button
+                            type="button"
+                            onClick={() => setIsWaterfallDropdownOpen(!isWaterfallDropdownOpen)}
+                            disabled={isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching || !result}
+                            className="px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-wider transition-all uppercase flex items-center gap-1.5 border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/45 text-emerald-400 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Multi-provider Treg waterfall (35+ B2B enrichment & discovery providers)"
+                          >
+                            <Layers className="h-3 w-3 shrink-0 text-emerald-400" />
+                            <span>{isWaterfallEnriching ? "Enriching..." : "Waterfall Enrich"}</span>
+                            <ChevronDown
+                              className="h-3 w-3 text-emerald-400 shrink-0 transition-transform duration-200"
+                              style={{ transform: isWaterfallDropdownOpen ? 'rotate(180deg)' : 'rotate(0)' }}
+                            />
+                          </button>
+
+                          {isWaterfallDropdownOpen && (
+                            <>
+                              <div className="fixed inset-0 z-30" onClick={() => setIsWaterfallDropdownOpen(false)} />
+                              <div className="absolute left-0 mt-1.5 w-52 rounded-xl border border-white/10 bg-[#0e0f14] shadow-2xl p-1 z-40 flex flex-col gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={!result?.contacts?.length}
+                                  onClick={() => {
+                                    setIsWaterfallDropdownOpen(false);
+                                    handleTregWaterfallEnrich();
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                  Enrich Missing Fields
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsWaterfallDropdownOpen(false);
+                                    handleTregDiscoverContacts();
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                                >
+                                  Discover Decision-Makers
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsWaterfallDropdownOpen(false);
+                                    handleTregFullWaterfall();
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 transition-all cursor-pointer border-t border-white/5 pt-1.5 mt-0.5"
+                                >
+                                  Full Waterfall (Enrich + Find)
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
                       </>
                     )}
                     <span className="text-[10px] text-slate-400 font-mono italic">Verification may take 1-3 minutes. Uses AI Credits.</span>
@@ -3689,18 +4055,18 @@ Pro Event Research Team`;
                 {verifyStatusMessage && (
                   <div className={cn(
                     "mb-3.5 p-3 rounded-xl flex items-center justify-between text-xs text-slate-200 transition-all duration-300 border",
-                    (isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl)
+                    (isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching)
                       ? "bg-orange-500/10 border-orange-500/40 shadow-[0_0_20px_rgba(249,115,22,0.45)]"
                       : "bg-primary/10 border-primary/20"
                   )}>
                     <div className="flex items-center gap-2.5">
                       <span className="relative flex h-2 w-2 shrink-0">
-                        {isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl ? (
+                        {isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching ? (
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75"></span>
                         ) : null}
                         <span className={cn(
                           "relative inline-flex rounded-full h-2 w-2 animate-pulse",
-                          (isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl) ? "bg-orange-500" : "bg-primary"
+                          (isVerifyingLinkedIn || isFindingMore || isScrapingFirecrawl || isWaterfallEnriching) ? "bg-orange-500" : "bg-primary"
                         )}></span>
                       </span>
                       <span className="font-medium">{verifyStatusMessage}</span>
@@ -4328,10 +4694,11 @@ Pro Event Research Team`;
 
               <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-1 max-h-[350px]">
                 {multipleScanInputs.map((val, idx) => {
-                  const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl.claimedAt));
+                  const activeClaimedLeadsList = claimedLeads.filter(cl => !isClaimExpired(cl));
                   const matchingClaim = val.trim().length >= 2
                     ? activeClaimedLeadsList.find(cl => isLeadMatch({ eventName: val }, { eventName: cl.eventName, website: cl.website }))
                     : null;
+                  const isClientClaim = matchingClaim?.isClient || matchingClaim?.status === 'Sold';
 
                   return (
                     <div key={idx} className="flex flex-col gap-1">
@@ -4345,7 +4712,9 @@ Pro Event Research Team`;
                           className={cn(
                             "flex-1 h-9 bg-zinc-900/50 border rounded-lg px-3 text-xs text-white outline-none placeholder:text-slate-600 transition-colors",
                             matchingClaim
-                              ? "border-orange-500/50 focus:border-orange-500"
+                              ? isClientClaim
+                                ? "border-emerald-500/50 focus:border-emerald-500"
+                                : "border-orange-500/50 focus:border-orange-500"
                               : "border-white/10 focus:border-primary/50 focus:ring-1 focus:ring-primary/30"
                           )}
                         />
@@ -4361,10 +4730,19 @@ Pro Event Research Team`;
                         )}
                       </div>
                       {matchingClaim && (
-                        <div className="ml-7 flex items-start gap-1.5 text-[11px] text-orange-400 font-medium bg-orange-500/10 p-2 rounded-lg border border-orange-500/25 shadow-sm">
-                          <AlertTriangle className="h-4 w-4 text-orange-400 shrink-0 mt-0.5" />
+                        <div className={cn(
+                          "ml-7 flex items-start gap-1.5 text-[11px] font-medium p-2 rounded-lg border shadow-sm",
+                          isClientClaim
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                            : "bg-orange-500/10 border-orange-500/25 text-orange-400"
+                        )}>
+                          <AlertTriangle className={cn("h-4 w-4 shrink-0 mt-0.5", isClientClaim ? "text-emerald-400" : "text-orange-400")} />
                           <span>
-                            An event/vendor matching <strong>"{matchingClaim.eventName}"</strong> has already been claimed in the database.
+                            {isClientClaim ? (
+                              <>This show is an <strong>Active Client</strong> assigned to Account Manager <strong className="text-white">{matchingClaim.accountManagerName || 'an Account Manager'}</strong>. Communications are reserved for the account manager.</>
+                            ) : (
+                              <>An event/vendor matching <strong>"{matchingClaim.eventName}"</strong> has already been claimed in the database by {matchingClaim.claimedByName || 'another user'}.</>
+                            )}
                           </span>
                         </div>
                       )}
@@ -4425,9 +4803,17 @@ Pro Event Research Team`;
           >
             <div className="flex items-center justify-between pb-4 border-b border-white/5">
               <div className="flex items-center gap-2">
-                <Flame className="h-5 w-5 text-amber-500 animate-pulse" />
+                {importModalSource === 'treg' ? (
+                  <Layers className="h-5 w-5 text-emerald-400 animate-pulse" />
+                ) : (
+                  <Flame className="h-5 w-5 text-amber-500 animate-pulse" />
+                )}
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Review & Import Scraped Contacts
+                  {importModalSource === 'treg'
+                    ? 'Review & Import Waterfall Contacts'
+                    : importModalSource === 'findMore'
+                      ? 'Review & Import LinkedIn Contacts'
+                      : 'Review & Import Scraped Contacts'}
                 </h3>
               </div>
               <button 

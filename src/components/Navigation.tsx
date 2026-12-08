@@ -16,9 +16,12 @@ import {
   Pencil,
   FileText,
   Trophy,
+  BarChart3,
+  Settings,
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
+import { AccountSettingsModal } from './AccountSettingsModal';
 // @ts-ignore
 import logo from '@/src/logo.png';
 
@@ -35,6 +38,7 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
   const [projects, setProjects] = useState<Project[]>([]);
   const [isProjectOpen, setIsProjectOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const projectRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -65,12 +69,9 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
       setProjects(projs);
 
       if (projs.length > 0) {
-        setActiveProjectId(prev => {
-          if (!prev || !projs.some(p => p.projectId === prev)) {
-            return projs[0].projectId;
-          }
-          return prev;
-        });
+        if (!activeProjectId || !projs.some(p => p.projectId === activeProjectId)) {
+          setActiveProjectId(projs[0].projectId);
+        }
       }
     }, (error) => {
       console.error("Firestore projects snapshot error:", error);
@@ -184,15 +185,16 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
           <button
             type="button"
             onClick={() => setMode('leaderboard')}
+            title="Leaderboard"
+            aria-label="Leaderboard"
             className={cn(
-              "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
+              "h-[30px] w-[30px] flex items-center justify-center rounded-lg border transition-all cursor-pointer shrink-0",
               mode === 'leaderboard'
                 ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
                 : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white"
             )}
           >
             <Trophy className="h-3.5 w-3.5" />
-            Leaderboard
           </button>
           {isAdmin && (
             <>
@@ -208,6 +210,19 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
               >
                 <FileText className="h-3.5 w-3.5" />
                 Templates
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('traffic')}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
+                  mode === 'traffic'
+                    ? "bg-primary/20 text-primary border-primary/30"
+                    : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10 hover:text-white"
+                )}
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                Website Traffic
               </button>
               <button
                 type="button"
@@ -317,12 +332,27 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
                 exit={{ opacity: 0, y: 10 }}
                 className="absolute top-full right-0 mt-3 w-48 bg-[#0e0f14] p-2 rounded-xl shadow-2xl border border-white/10 z-50"
               >
-                <div className="px-3 py-2 text-[10px] text-slate-500 truncate mb-1">
-                  {user?.email}
+                <div className="px-3 py-2 text-[10px] text-slate-500 truncate mb-1 border-b border-white/5">
+                  <div className="font-semibold text-slate-300 truncate">{profile?.displayName || user?.displayName || 'User'}</div>
+                  <div className="text-[10px] text-slate-500 truncate">{user?.email}</div>
+                  {profile?.username && (
+                    <div className="text-[9px] text-primary/80 font-mono mt-0.5">@{profile.username}</div>
+                  )}
                 </div>
                 <button
+                  type="button"
+                  onClick={() => {
+                    setIsProfileOpen(false);
+                    setIsSettingsOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/5 transition-all text-left font-medium cursor-pointer"
+                >
+                  <Settings className="h-4 w-4 text-slate-400" />
+                  Account Settings
+                </button>
+                <button
                   onClick={() => logout()}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-400 hover:bg-white/5 transition-all text-left font-medium"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-400 hover:bg-white/5 hover:text-red-400 transition-all text-left font-medium cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
                   Logout
@@ -332,6 +362,11 @@ const Navigation: React.FC<NavigationProps> = ({ mode, setMode, activeProjectId,
           </AnimatePresence>
         </div>
       </div>
+
+      <AccountSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
     </nav>
   );
 };

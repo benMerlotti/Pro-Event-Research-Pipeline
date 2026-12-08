@@ -52,7 +52,7 @@ service cloud.firestore {
              data.projectId.size() <= 128 &&
              data.eventName is string && data.eventName.size() <= 1000 &&
              (data.get('description', '') is string && data.get('description', '').size() <= 100000) &&
-             (data.get('status', 'Initial') in ['Initial', 'Contacted', 'Responded', 'Hot & Ready', 'Declined']);
+              (data.get('status', 'Initial') in ['Initial', 'Contacted', 'Responded', 'Hot & Ready', 'Declined', 'Sold', 'Client']);
     }
 
     // 4. Match Blocks
@@ -98,6 +98,12 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && incoming().claimedBy == request.auth.uid;
       allow update, delete: if isSignedIn() && (existing().claimedBy == request.auth.uid || isAdmin());
+    }
+
+    // Public usernames mapping for direct username/password sign-in resolution
+    match /usernames/{username} {
+      allow read: if true;
+      allow write: if isSignedIn();
     }
   }
 }

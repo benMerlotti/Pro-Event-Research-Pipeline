@@ -29,12 +29,17 @@ type Row = { week: string; sourceMedium: string; campaign: string; rep: string; 
 
 let cache: { key: string; at: number; body: unknown } | null = null;
 
+// Which credential path produced the GA token, shown in errors for debugging.
+let authMode = "unknown";
+
 async function getAccessToken(): Promise<string> {
   const { GoogleAuth, Impersonated, BaseExternalAccountClient } = await import("google-auth-library");
 
   // 1. A dedicated GA key, if one was provided.
   if (process.env.GA4_SERVICE_ACCOUNT) {
-    const auth = new GoogleAuth({ credentials: JSON.parse(process.env.GA4_SERVICE_ACCOUNT), scopes: [SCOPE] });
+    const creds = JSON.parse(process.env.GA4_SERVICE_ACCOUNT);
+    authMode = `GA4_SERVICE_ACCOUNT (${creds.type ?? "?"}${creds.client_email ? `, ${creds.client_email}` : ""})`;
+    const auth = new GoogleAuth({ credentials: creds, scopes: [SCOPE] });
     return requireToken(await auth.getAccessToken());
   }
 
@@ -49,6 +54,7 @@ async function getAccessToken(): Promise<string> {
   //    with "insufficient authentication scopes". cloud-platform is enough to call
   //    IAM generateAccessToken, which mints a token with the analytics scope.
   if (impersonate) {
+    authMode = `impersonating ${impersonate} from ${firebaseKey ? "FIREBASE_SERVICE_ACCOUNT" : "ADC/WIF"}`;
     const source = new GoogleAuth({
       ...(firebaseKey ? { credentials: JSON.parse(firebaseKey) } : {}),
       scopes: ["https://www.googleapis.com/auth/cloud-platform"],
@@ -67,6 +73,7 @@ async function getAccessToken(): Promise<string> {
     ? new GoogleAuth({ credentials: JSON.parse(firebaseKey), scopes: [SCOPE] })
     : new GoogleAuth({ scopes: [SCOPE] });
   const client = await auth.getClient();
+  authMode = `direct ${firebaseKey ? "FIREBASE_SERVICE_ACCOUNT" : `ADC (${client.constructor.name})`}`;
   if (client instanceof BaseExternalAccountClient && !client.getServiceAccountEmail()) {
     throw new Error(
       "The app signs in to Google with Vercel Workload Identity Federation without a service account, " +
@@ -149,7 +156,8 @@ async function fetchRows(propertyId: string, weeks: number): Promise<{ rows: Row
   );
   const data: any = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message ?? `GA4 Data API returned HTTP ${res.status}`);
+    const msg = data?.error?.message ?? `GA4 Data API returned HTTP ${res.status}`;
+    throw new Error(`${msg} [auth: ${authMode}]`);
   }
 
   const byKey = new Map<string, Row>();

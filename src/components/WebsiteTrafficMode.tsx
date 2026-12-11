@@ -16,6 +16,8 @@ interface TrafficData {
   outreachCampaign: string;
   startDate: string;
   generatedAt: string;
+  stale?: boolean;
+  staleReason?: string;
   weekly: Week[];
   bySourceMedium: (Totals & { sourceMedium: string })[];
   byCampaign: (Totals & { campaign: string })[];
@@ -169,6 +171,16 @@ const WebsiteTrafficMode: React.FC<{ active: boolean }> = ({ active }) => {
         </div>
       )}
 
+      {data?.stale && (
+        <div className="glass rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 flex gap-3 text-sm text-amber-200">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
+          <div>
+            <p className="font-semibold">Showing the last saved numbers</p>
+            <p className="text-amber-200/80 mt-0.5">{data.staleReason}</p>
+          </div>
+        </div>
+      )}
+
       {data && (
         <>
           <div className="grid grid-cols-4 gap-4">
@@ -243,7 +255,7 @@ const WebsiteTrafficMode: React.FC<{ active: boolean }> = ({ active }) => {
           </div>
 
           <p className="text-xs text-slate-500">
-            Source: Google Analytics 4, since {fmtWeek(data.startDate)}. Updated {new Date(data.generatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}; refreshes at most every 10 minutes. Leads are {siteInfo.leads} (generate_lead).
+            Source: Google Analytics 4, since {fmtWeek(data.startDate)}. Updated {new Date(data.generatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}; refreshes at most once an hour. Leads are {siteInfo.leads} (generate_lead).
           </p>
         </>
       )}

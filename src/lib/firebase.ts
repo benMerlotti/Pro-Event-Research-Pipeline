@@ -11,7 +11,16 @@ import {
   updatePassword,
   User
 } from 'firebase/auth';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocFromServer } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  getDocFromServer,
+} from 'firebase/firestore';
 
 const env = (import.meta as any).env || {};
 
@@ -35,10 +44,18 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firestore without passing "(default)" as a custom named database
+// Keep a persistent on-device cache. Without it, every page load re-reads every
+// document behind every live listener (all claimed leads, all projects and
+// events), which is what burns through the Firestore daily read quota. With it,
+// listeners reattached within ~30 minutes are billed only for documents that
+// changed since, and repeat visits start from the cached copy.
+// Initialize Firestore without passing "(default)" as a custom named database.
+const firestoreSettings = {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+};
 export const db = (firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)')
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+  ? initializeFirestore(app, firestoreSettings, firebaseConfig.firestoreDatabaseId)
+  : initializeFirestore(app, firestoreSettings);
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

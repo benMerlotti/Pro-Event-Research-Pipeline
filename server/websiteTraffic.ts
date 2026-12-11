@@ -25,7 +25,12 @@ import { verifyFirebaseIdToken } from "./verifyIdToken.js";
 const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const DIMENSIONS = ["isoYearIsoWeek", "sessionSourceMedium", "sessionCampaignName", "sessionManualAdContent"];
 const LEAD_EVENT = "generate_lead";
-const CACHE_MS = 10 * 60 * 1000;
+// Weekly numbers barely move within an hour, and every GA4 report spends
+// property quota tokens, so keep results for an hour. If GA4 then fails (for
+// example because the quota is used up) we keep serving the last good copy.
+const CACHE_MS = 60 * 60 * 1000;
+// Admin role lookups cost a Firestore read each; cache them per user.
+const ADMIN_CACHE_MS = 10 * 60 * 1000;
 
 type Row = { week: string; sourceMedium: string; campaign: string; rep: string; sessions: number; engaged: number; leads: number };
 
@@ -35,7 +40,20 @@ const SITES = {
 } as const;
 type Site = keyof typeof SITES;
 
-const cache = new Map<string, { at: number; body: unknown }>();
+const cache = new Map<string, { at: number; body: Record<string, unknown> }>();
+// Requests for the same report that arrive while one is in flight share it.
+const inFlight = new Map<string, Promise<Record<string, unknown>>>();
+const adminCache = new Map<string, { at: number; isAdmin: boolean }>();
+
+// Both Firestore (via firebase-admin's gRPC client, "8 RESOURCE_EXHAUSTED: Quota
+// exceeded.") and the GA4 Data API (HTTP 429) report quota errors. Tell them
+// apart so the message points at the right service.
+function isQuotaError(e: any): boolean {
+  const msg = String(e?.message ?? e ?? "");
+  return e?.code === 8 || e?.status === 429 || /RESOURCE_EXHAUSTED|quota|exhausted/i.test(msg);
+}
+
+class FirestoreError extends Error {}
 
 async function getAccessToken(): Promise<string> {
   const { GoogleAuth, Impersonated, BaseExternalAccountClient } = await import("google-auth-library");
@@ -101,9 +119,26 @@ async function requireAdmin(req: Request): Promise<string | null> {
   } catch (e: any) {
     return `Invalid ID token — ${e?.message ?? "verification failed"}`;
   }
-  const db = await getAdminDb();
-  const profile = await db.collection("users").doc(uid).get();
-  return profile.data()?.role === "admin" ? null : "Admins only";
+  const cached = adminCache.get(uid);
+  if (cached && Date.now() - cached.at < ADMIN_CACHE_MS) return cached.isAdmin ? null : "Admins only";
+  let isAdmin: boolean;
+  try {
+    const db = await getAdminDb();
+    const profile = await db.collection("users").doc(uid).get();
+    isAdmin = profile.data()?.role === "admin";
+  } catch (e: any) {
+    // Fall back to a recent answer rather than failing outright.
+    if (cached) return cached.isAdmin ? null : "Admins only";
+    throw new FirestoreError(
+      isQuotaError(e)
+        ? "The app's Firebase database (Firestore) has used up its daily read quota, so your admin access " +
+          "couldn't be checked. This is not a Google Analytics limit. It resets at midnight Pacific time, " +
+          "or upgrade the Firebase project to the Blaze plan to remove the cap."
+        : `Couldn't check admin access in Firestore: ${e?.message ?? e}`
+    );
+  }
+  adminCache.set(uid, { at: Date.now(), isAdmin });
+  return isAdmin ? null : "Admins only";
 }
 
 // Monday of an ISO year-week like "202649".
@@ -157,7 +192,14 @@ async function fetchRows(propertyId: string, weeks: number): Promise<{ rows: Row
   );
   const data: any = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message ?? `GA4 Data API returned HTTP ${res.status}`);
+    const message = data?.error?.message ?? `GA4 Data API returned HTTP ${res.status}`;
+    if (res.status === 429 || data?.error?.status === "RESOURCE_EXHAUSTED") {
+      throw new Error(
+        `Google Analytics API quota for this property is used up for now (${message}). ` +
+          "Hourly limits clear within the hour, daily ones the next day."
+      );
+    }
+    throw new Error(message);
   }
 
   const byKey = new Map<string, Row>();
@@ -223,43 +265,61 @@ export function registerWebsiteTrafficRoutes(app: Express) {
         return res.json(hit.body);
       }
 
-      const { rows, startDate } = await fetchRows(propertyId, weeks);
-      const isOutreach = (r: Row) => r.campaign.toLowerCase() === outreachCampaign;
-      const isEmail = (r: Row) => r.sourceMedium.toLowerCase().endsWith("/ email");
+      let pending = inFlight.get(cacheKey);
+      if (!pending) {
+        pending = (async () => {
+          const { rows, startDate } = await fetchRows(propertyId, weeks);
+          const isOutreach = (r: Row) => r.campaign.toLowerCase() === outreachCampaign;
+          const isEmail = (r: Row) => r.sourceMedium.toLowerCase().endsWith("/ email");
 
-      const weekly = group(rows, (r) => r.week, "week")
-        .map((w) => {
-          const inWeek = rows.filter((r) => r.week === w.week);
-          const sum = (f: (r: Row) => boolean, m: keyof Totals) =>
-            inWeek.filter(f).reduce((n, r) => n + r[m], 0);
-          return {
-            ...w,
-            weekStart: isoWeekStart(w.week),
-            outreachSessions: sum(isOutreach, "sessions"),
-            outreachLeads: sum(isOutreach, "leads"),
-            emailSessions: sum(isEmail, "sessions"),
+          const weekly = group(rows, (r) => r.week, "week")
+            .map((w) => {
+              const inWeek = rows.filter((r) => r.week === w.week);
+              const sum = (f: (r: Row) => boolean, m: keyof Totals) =>
+                inWeek.filter(f).reduce((n, r) => n + r[m], 0);
+              return {
+                ...w,
+                weekStart: isoWeekStart(w.week),
+                outreachSessions: sum(isOutreach, "sessions"),
+                outreachLeads: sum(isOutreach, "leads"),
+                emailSessions: sum(isEmail, "sessions"),
+              };
+            })
+            .sort((a, b) => a.week.localeCompare(b.week));
+
+          const body = {
+            site,
+            siteLabel: label,
+            propertyId,
+            outreachCampaign,
+            startDate,
+            generatedAt: new Date().toISOString(),
+            weekly,
+            bySourceMedium: group(rows, (r) => r.sourceMedium, "sourceMedium"),
+            byCampaign: group(rows, (r) => r.campaign, "campaign"),
+            // utm_content on outreach links carries the rep's name.
+            byRep: group(rows, (r) => (isOutreach(r) ? r.rep : null), "rep"),
           };
-        })
-        .sort((a, b) => a.week.localeCompare(b.week));
+          return body;
+        })().finally(() => inFlight.delete(cacheKey));
+        inFlight.set(cacheKey, pending);
+      }
 
-      const body = {
-        site,
-        siteLabel: label,
-        propertyId,
-        outreachCampaign,
-        startDate,
-        generatedAt: new Date().toISOString(),
-        weekly,
-        bySourceMedium: group(rows, (r) => r.sourceMedium, "sourceMedium"),
-        byCampaign: group(rows, (r) => r.campaign, "campaign"),
-        // utm_content on outreach links carries the rep's name.
-        byRep: group(rows, (r) => (isOutreach(r) ? r.rep : null), "rep"),
-      };
-      cache.set(cacheKey, { at: Date.now(), body });
-      res.json(body);
+      try {
+        const body = await pending;
+        cache.set(cacheKey, { at: Date.now(), body });
+        res.json(body);
+      } catch (e: any) {
+        // GA4 failed (often quota): show the last good numbers, flagged as stale.
+        if (hit) {
+          console.warn("[admin/website-traffic] serving cached data:", e?.message ?? e);
+          return res.json({ ...hit.body, stale: true, staleReason: e?.message ?? String(e) });
+        }
+        throw e;
+      }
     } catch (e: any) {
       console.error("[admin/website-traffic]", e?.message ?? e);
-      res.status(502).json({ error: e?.message ?? "Failed to load website traffic" });
+      res.status(e instanceof FirestoreError || isQuotaError(e) ? 503 : 502).json({ error: e?.message ?? "Failed to load website traffic" });
     }
   });
 }

@@ -21,13 +21,24 @@ import {
   Copy,
   Edit3,
   Check,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Loader2,
+  ShieldCheck,
   X,
   Plus,
+  Crown,
+  Lock,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/src/lib/utils";
 import { motion } from "motion/react";
 import { useFirebase } from "./FirebaseProvider";
 import { useTemplates, EmailTemplate } from "@/src/lib/useTemplates";
+import { isEventShowDatePassed } from "@/src/lib/leadMatching";
+import { repTag } from "@/src/lib/trackingLinks";
+import LeadTrackingLinks from "./LeadTrackingLinks";
 
 const formatDate = (raw: string): string => {
   if (!raw) return '';
@@ -211,6 +222,8 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
   const [featuredNoteId, setFeaturedNoteId] = useState<string | null>(null);
   const [newNoteValue, setNewNoteValue] = useState("");
   const isExpanded = selectedEventId === event.eventId;
+  const hasExpandedCard = Boolean(selectedEventId);
+  const isDimmed = hasExpandedCard && !isExpanded;
   const cardRef = useRef<HTMLDivElement>(null);
 
   const [isEditingDetails, setIsEditingDetails] = useState(false);
@@ -320,6 +333,14 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
   const [isTemplateMenuOpen, setIsTemplateMenuOpen] = useState(false);
   const [isSavingTemplateMode, setIsSavingTemplateMode] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
+  const [selectedCcEmails, setSelectedCcEmails] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!isComposerOpen) {
+      setSelectedCcEmails([]);
+    }
+  }, [isComposerOpen]);
+
 
   const handleConfirmSaveTemplate = async () => {
     if (!newTemplateName.trim()) {
@@ -353,7 +374,49 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
   const [selectedComposeContact, setSelectedComposeContact] = useState<any>(null);
   const [isMailClientSelectorOpen, setIsMailClientSelectorOpen] = useState(false);
   const [preferredMailClient, setPreferredMailClient] = useState<string | null>(() => localStorage.getItem("preferred_mail_client"));
+  const [preferredGmailSender, setPreferredGmailSender] = useState<string>(() => localStorage.getItem("preferred_gmail_sender") || "");
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
+
+  // Pre-send Treg Email Verification Modal state
+  interface VerifyRecipientItem {
+    id: string;
+    recipientType: "To" | "CC";
+    name: string;
+    role?: string;
+    email: string;
+    status: "verifying" | "verified" | "failed" | "needs_reverify";
+    reason?: string;
+    provider?: string;
+  }
+
+  const verifyDialogRef = useRef<HTMLDialogElement>(null);
+  const [isEmailVerifierOpen, setIsEmailVerifierOpen] = useState(false);
+  const [verifyItems, setVerifyItems] = useState<VerifyRecipientItem[]>([]);
+  const [onlyInternalRecipients, setOnlyInternalRecipients] = useState(false);
+  const [replacingItemId, setReplacingItemId] = useState<string | null>(null);
+  const [customReplaceEmail, setCustomReplaceEmail] = useState("");
+  const [verifySystemError, setVerifySystemError] = useState<string | null>(null);
+
+  const isExcludedDruidEmail = (rawEmail?: string): boolean => {
+    if (!rawEmail) return false;
+    const domain = (rawEmail.trim().toLowerCase().split("@")[1] || "").trim();
+    return (
+      domain === "druid-events.com" ||
+      domain.endsWith(".druid-events.com") ||
+      domain === "druid-productions.com" ||
+      domain.endsWith(".druid-productions.com")
+    );
+  };
+
+  const defaultCc = "chris@druid-events.com";
+  const ccEmailsList = [defaultCc];
+  selectedCcEmails.forEach(email => {
+    if (email && email.toLowerCase() !== defaultCc.toLowerCase() && email.toLowerCase() !== (selectedComposeContact?.email || "").toLowerCase()) {
+      ccEmailsList.push(email);
+    }
+  });
+  const finalCcList = ccEmailsList.filter(email => email.toLowerCase() !== (selectedComposeContact?.email || "").toLowerCase());
+  const ccEmailDisplay = finalCcList.join(", ");
 
   const extractMonth = (dateStr: string): string => {
     if (!dateStr) return "upcoming month";
@@ -509,10 +572,19 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
     }
   };
 
-  const launchEmailClient = (clientKey: string) => {
+  const launchEmailClient = (clientKey: string, gmailMode: "inbox" | "standalone" = "inbox") => {
     const toEmail = selectedComposeContact?.email || "";
     const subject = emailSubject || `Outreach - ${event.eventName}`;
     
+    const ccEmailsList = [defaultCc];
+    selectedCcEmails.forEach(email => {
+      if (email && email.toLowerCase() !== defaultCc.toLowerCase() && email.toLowerCase() !== toEmail.toLowerCase()) {
+        ccEmailsList.push(email);
+      }
+    });
+    const finalCcList = ccEmailsList.filter(email => email.toLowerCase() !== toEmail.toLowerCase());
+    const ccEmail = finalCcList.join(",");
+
     // Remember preference if checkbox checked
     const checkbox = document.getElementById(`remember_email_choice_${event.eventId}`) as HTMLInputElement;
     if (checkbox?.checked) {
@@ -522,28 +594,324 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
     
     let url = "";
     if (clientKey === "gmail") {
-      url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(toEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
+      const ccParam = ccEmail ? `&cc=${encodeURIComponent(ccEmail)}` : '';
+      const suParam = subject ? `&su=${encodeURIComponent(subject)}` : '';
+      const bodyParam = emailText ? `&body=${encodeURIComponent(emailText)}` : '';
+      const composeDestination = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(toEmail)}${ccParam}${suParam}${bodyParam}`;
+
+      // Route through Google AccountChooser so the user selects the sender account first
+      const emailParam = preferredGmailSender?.trim() ? `&Email=${encodeURIComponent(preferredGmailSender.trim())}` : '';
+      url = `https://accounts.google.com/AccountChooser?service=mail${emailParam}&continue=${encodeURIComponent(composeDestination)}`;
+
+      try {
+        navigator.clipboard.writeText(emailText);
+        setCopiedDraft(true);
+        setTimeout(() => setCopiedDraft(false), 3000);
+      } catch {
+        // ignore
+      }
     } else if (clientKey === "outlook") {
-      url = `https://outlook.live.com/owa/?path=/mail/action/compose&to=${encodeURIComponent(toEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
+      url = `https://outlook.live.com/owa/?path=/mail/action/compose&to=${encodeURIComponent(toEmail)}&cc=${encodeURIComponent(ccEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
     } else if (clientKey === "yahoo") {
-      url = `https://compose.mail.yahoo.com/?to=${encodeURIComponent(toEmail)}&subj=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
+      url = `https://compose.mail.yahoo.com/?to=${encodeURIComponent(toEmail)}&cc=${encodeURIComponent(ccEmail)}&subj=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
+    } else if (clientKey === "macmail") {
+      url = `mailto:${encodeURIComponent(toEmail)}?cc=${encodeURIComponent(ccEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
     } else {
-      url = `mailto:${encodeURIComponent(toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
+      url = `mailto:${encodeURIComponent(toEmail)}?cc=${encodeURIComponent(ccEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailText)}`;
     }
 
-    if (clientKey === "default") {
+    if (clientKey === "default" || clientKey === "macmail") {
       window.location.href = url;
+    } else if (clientKey === "gmail") {
+      const width = 720;
+      const height = 760;
+      const left = Math.max(0, Math.round((window.screen.width - width) / 2));
+      const top = Math.max(0, Math.round((window.screen.height - height) / 2));
+      window.open(
+        url,
+        "GmailComposeWindow",
+        `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+      );
     } else {
       window.open(url, "_blank");
     }
     setIsMailClientSelectorOpen(false);
   };
 
-  const handleLaunchEmailProgram = () => {
-    if (preferredMailClient) {
+  const refreshDraftForNewToContact = (nextContact: any) => {
+    setSelectedComposeContact(nextContact);
+    if (selectedTemplateId) {
+      const found = templates.find((t) => t.id === selectedTemplateId);
+      if (found) {
+        const cached = variationsCache[selectedTemplateId];
+        const vars =
+          cached?.variations && cached.variations.length >= 2
+            ? cached.variations
+            : generateLocalVariationsClient(found.text);
+        const idx = cached?.index ?? 0;
+        const rawText = vars[idx % vars.length];
+        setEmailText(applyReplacementsForContact(rawText, nextContact));
+        setEmailSubject(applyReplacementsForContact(found.subject || "", nextContact));
+      }
+    }
+  };
+
+  useEffect(() => {
+    const dlg = verifyDialogRef.current;
+    if (!dlg) return;
+    if (isEmailVerifierOpen) {
+      if (!dlg.open) {
+        try {
+          dlg.showModal();
+        } catch {
+          // fallback if already open
+        }
+      }
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [isEmailVerifierOpen]);
+
+  const closeEmailVerifier = () => {
+    setIsEmailVerifierOpen(false);
+    setReplacingItemId(null);
+    setCustomReplaceEmail("");
+    setVerifySystemError(null);
+  };
+
+  const runVerificationForItems = async (targetItems: VerifyRecipientItem[]) => {
+    if (targetItems.length === 0) return;
+    setVerifySystemError(null);
+
+    // Mark only the targeted items as actively verifying
+    const targetIds = new Set(targetItems.map((t) => t.id));
+    setVerifyItems((prev) =>
+      prev.map((item) =>
+        targetIds.has(item.id)
+          ? { ...item, status: "verifying", reason: "Checking SMTP, MX & catch-all status..." }
+          : item
+      )
+    );
+
+    await Promise.all(
+      targetItems.map(async (item) => {
+        try {
+          const res = await fetch("/api/treg/verify-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: item.email }),
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            const errMsg = data?.error || `Verification error (${res.status})`;
+            setVerifySystemError(errMsg);
+            setVerifyItems((prev) =>
+              prev.map((curr) =>
+                curr.id === item.id
+                  ? { ...curr, status: "failed", reason: errMsg }
+                  : curr
+              )
+            );
+            return;
+          }
+
+          setVerifyItems((prev) =>
+            prev.map((curr) =>
+              curr.id === item.id
+                ? {
+                    ...curr,
+                    status: data.passed ? "verified" : "failed",
+                    reason: data.reason || (data.passed ? "Verified deliverable" : "Verification failed"),
+                    provider: data.provider,
+                  }
+                : curr
+            )
+          );
+        } catch (err: any) {
+          const msg = err?.message || "Network error during verification";
+          setVerifyItems((prev) =>
+            prev.map((curr) =>
+              curr.id === item.id ? { ...curr, status: "failed", reason: msg } : curr
+            )
+          );
+        }
+      })
+    );
+  };
+
+  const handleRemoveFailedVerifyItem = (itemId: string) => {
+    const target = verifyItems.find((i) => i.id === itemId);
+    if (!target) return;
+
+    if (replacingItemId === itemId) {
+      setReplacingItemId(null);
+      setCustomReplaceEmail("");
+    }
+
+    const remaining = verifyItems.filter((i) => i.id !== itemId);
+
+    if (target.recipientType === "CC") {
+      setSelectedCcEmails((prev) =>
+        prev.filter((e) => e.toLowerCase() !== target.email.toLowerCase())
+      );
+      setVerifyItems(remaining);
+    } else {
+      // Removed the primary "To:" recipient. Promote first remaining CC if available.
+      if (remaining.length > 0) {
+        const promoted = { ...remaining[0], recipientType: "To" as const };
+        const updatedRemaining = [promoted, ...remaining.slice(1)];
+        setVerifyItems(updatedRemaining);
+        setSelectedCcEmails((prev) =>
+          prev.filter((e) => e.toLowerCase() !== promoted.email.toLowerCase())
+        );
+        const matchedContact =
+          (event.contacts || []).find(
+            (c) => c.email && c.email.trim().toLowerCase() === promoted.email.toLowerCase()
+          ) || { name: promoted.name, role: promoted.role || "", email: promoted.email };
+        refreshDraftForNewToContact(matchedContact);
+      } else {
+        setVerifyItems([]);
+        setSelectedComposeContact(null);
+      }
+    }
+  };
+
+  const handleReplaceFailedVerifyItem = (
+    itemId: string,
+    replacement: { name: string; role?: string; email: string; contactObj?: any }
+  ) => {
+    const newEmail = replacement.email.trim();
+    if (!newEmail || isExcludedDruidEmail(newEmail)) return;
+
+    const target = verifyItems.find((i) => i.id === itemId);
+    if (!target) return;
+
+    setVerifyItems((prev) =>
+      prev.map((curr) =>
+        curr.id === itemId
+          ? {
+              ...curr,
+              name: replacement.name || curr.name,
+              role: replacement.role ?? curr.role,
+              email: newEmail,
+              status: "needs_reverify",
+              reason: "Replaced — click Re-Verify to check this new contact",
+              provider: undefined,
+            }
+          : curr
+      )
+    );
+
+    if (target.recipientType === "To") {
+      const nextContact = replacement.contactObj || {
+        name: replacement.name || target.name,
+        role: replacement.role || target.role || "",
+        email: newEmail,
+      };
+      refreshDraftForNewToContact(nextContact);
+      // Ensure this new To: email isn't also sitting in CC
+      setSelectedCcEmails((prev) =>
+        prev.filter((e) => e.toLowerCase() !== newEmail.toLowerCase())
+      );
+    } else {
+      setSelectedCcEmails((prev) => {
+        const withoutOld = prev.filter(
+          (e) =>
+            e.toLowerCase() !== target.email.toLowerCase() &&
+            e.toLowerCase() !== newEmail.toLowerCase()
+        );
+        return [...withoutOld, newEmail];
+      });
+    }
+
+    setReplacingItemId(null);
+    setCustomReplaceEmail("");
+  };
+
+  const handleReverifyReplacedContacts = () => {
+    const pending = verifyItems.filter((i) => i.status === "needs_reverify");
+    if (pending.length === 0) return;
+    runVerificationForItems(pending);
+  };
+
+  const handleAddContactWhenEmptyAndVerify = (contact: any) => {
+    if (!contact?.email || isExcludedDruidEmail(contact.email)) return;
+    const newItem: VerifyRecipientItem = {
+      id: `to-${Date.now()}`,
+      recipientType: "To",
+      name: contact.name || "Recipient",
+      role: contact.role,
+      email: contact.email.trim(),
+      status: "verifying",
+    };
+    refreshDraftForNewToContact(contact);
+    setVerifyItems([newItem]);
+    runVerificationForItems([newItem]);
+  };
+
+  const handleProceedFromVerification = (forceClientSelector = false) => {
+    closeEmailVerifier();
+    if (!forceClientSelector && preferredMailClient) {
       launchEmailClient(preferredMailClient);
     } else {
       setIsMailClientSelectorOpen(true);
+    }
+  };
+
+  const handleLaunchEmailProgram = () => {
+    const itemsToVerify: VerifyRecipientItem[] = [];
+    const seenEmails = new Set<string>();
+    let sawInternalOnly = false;
+
+    const toEmailRaw = (selectedComposeContact?.email || "").trim();
+    if (toEmailRaw) {
+      if (isExcludedDruidEmail(toEmailRaw)) {
+        sawInternalOnly = true;
+      } else {
+        seenEmails.add(toEmailRaw.toLowerCase());
+        itemsToVerify.push({
+          id: `to-${toEmailRaw.toLowerCase()}`,
+          recipientType: "To",
+          name: selectedComposeContact?.name || "Primary Recipient",
+          role: selectedComposeContact?.role,
+          email: toEmailRaw,
+          status: "verifying",
+        });
+      }
+    }
+
+    // Only verify user-selected external CC recipients (skip @druid-events.com and @druid-productions.com)
+    selectedCcEmails.forEach((ccRaw, idx) => {
+      const cc = (ccRaw || "").trim();
+      if (!cc) return;
+      if (isExcludedDruidEmail(cc)) return;
+      const lower = cc.toLowerCase();
+      if (seenEmails.has(lower)) return;
+      seenEmails.add(lower);
+
+      const matched = (event.contacts || []).find(
+        (c) => c.email && c.email.trim().toLowerCase() === lower
+      );
+      itemsToVerify.push({
+        id: `cc-${idx}-${lower}`,
+        recipientType: "CC",
+        name: matched?.name || "CC Recipient",
+        role: matched?.role,
+        email: cc,
+        status: "verifying",
+      });
+    });
+
+    setReplacingItemId(null);
+    setCustomReplaceEmail("");
+    setVerifySystemError(null);
+    setOnlyInternalRecipients(itemsToVerify.length === 0 && sawInternalOnly);
+    setVerifyItems(itemsToVerify);
+    setIsEmailVerifierOpen(true);
+
+    if (itemsToVerify.length > 0) {
+      runVerificationForItems(itemsToVerify);
     }
   };
 
@@ -705,9 +1073,17 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
     document.body.removeChild(link);
   };
 
+  const isSold = event.status === "Sold" || !!event.isClient;
+  const isAccountManager = !isSold || !event.accountManagerId || event.accountManagerId === user?.uid || profile?.role === 'admin';
+  const isPastUnsold = !isSold && isEventShowDatePassed(event.date, event.eventName);
+
   const getContainerClasses = () => {
     const outcome = event.status === "Responded" ? event.responseOutcome : null;
-    if (event.status === "Initial") {
+    if (isSold) {
+      return isExpanded
+        ? "border-emerald-500/80 bg-[#021f14] ring-2 ring-emerald-500/40 shadow-emerald-950/80"
+        : "border-emerald-500/50 bg-[#01140d] hover:border-emerald-500/70 hover:bg-[#021f14]";
+    } else if (event.status === "Initial") {
       return isExpanded
         ? "border-white/70 bg-zinc-900/40 ring-2 ring-white/30 shadow-white/10"
         : "border-white/45 bg-[#141416] hover:border-white/65 hover:bg-[#1f1f22]";
@@ -736,6 +1112,11 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
 
   const getGlowStyle = () => {
     const outcome = event.status === "Responded" ? event.responseOutcome : null;
+    if (isSold)
+      return {
+        background:
+          "radial-gradient(circle, rgba(16,185,129,0.85) 0%, rgba(16,185,129,0.25) 45%, rgba(0,0,0,0) 70%)",
+      };
     if (event.status === "Initial")
       return {
         background:
@@ -772,11 +1153,17 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
       ref={cardRef}
       layout
       initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      animate={{ 
+        opacity: isDimmed ? 0.35 : 1, 
+        y: 0,
+        scale: isDimmed ? 0.995 : 1
+      }}
       exit={{ opacity: 0, y: 8 }}
       className={cn(
-        "w-full border-2 rounded-xl transition-all duration-500 shadow-md select-text p-3 flex flex-col relative overflow-hidden",
+        "w-full border-2 rounded-xl transition-all duration-300 shadow-md select-text p-3 flex flex-col relative overflow-hidden",
         getContainerClasses(),
+        isDimmed && "brightness-60 contrast-90 hover:opacity-75 hover:brightness-90",
+        isExpanded && "z-20 ring-2 ring-primary/40 shadow-2xl shadow-black/80"
       )}
     >
       {/* Horizontal row trigger bar */}
@@ -793,9 +1180,33 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
           )}
 
           <div className="min-w-0 pr-2">
-            <h5 className="font-semibold text-xs text-white hover:text-primary transition-colors truncate">
-              {event.eventName}
-            </h5>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h5 className="font-semibold text-xs text-white hover:text-primary transition-colors truncate">
+                {event.eventName}
+              </h5>
+              {event.show && (
+                <span className="inline-flex items-center text-[8px] font-bold uppercase tracking-wider bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 px-1.5 py-0.5 rounded-full" title="Show this lead was sourced from">
+                  {event.show}
+                </span>
+              )}
+              {isSold && (
+                <span className="inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-1.5 py-0.5 rounded-full shadow-sm">
+                  <Crown className="h-2.5 w-2.5 text-amber-400" />
+                  Client
+                </span>
+              )}
+              {isPastUnsold && (
+                <span className="inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 text-amber-400 px-1.5 py-0.5 rounded" title="Show date has passed without being sold. Claim is released for future appearances.">
+                  Show Date Passed (Claim Released)
+                </span>
+              )}
+            </div>
+            {isSold && event.accountManagerName && (
+              <div className="text-[9px] text-emerald-400/90 font-mono mt-0.5 truncate flex items-center gap-1">
+                <span>Account Manager:</span>
+                <span className="text-white font-semibold">{event.accountManagerName}</span>
+              </div>
+            )}
             {event.isSandbox && (
               <span className="inline-flex items-center gap-1 mt-0.5 text-[7px] text-amber-405 font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/25 px-1 py-0.2 rounded">
                 Sandbox
@@ -856,7 +1267,12 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                   e.target.value as SavedEvent["status"],
                 );
               }}
-              className="bg-zinc-950/80 border border-white/20 hover:border-white/30 rounded pl-2 pr-6 py-1 text-[10px] font-bold text-slate-100 focus:outline-none focus:border-white/40 appearance-none transition-all cursor-pointer"
+              className={cn(
+                "border rounded pl-2 pr-6 py-1 text-[10px] font-bold focus:outline-none appearance-none transition-all cursor-pointer",
+                isSold
+                  ? "bg-emerald-950/80 border-emerald-500/40 text-emerald-300 shadow-sm shadow-emerald-500/20"
+                  : "bg-zinc-950/80 border-white/20 hover:border-white/30 text-slate-100 focus:border-white/40"
+              )}
             >
               <option value="Initial" className="bg-[#030712]">
                 Not Started
@@ -866,6 +1282,9 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
               </option>
               <option value="Responded" className="bg-[#030712]">
                 Responded
+              </option>
+              <option value="Sold" className="bg-[#030712] text-emerald-400 font-bold">
+                Sold (Client)
               </option>
             </select>
             <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 pointer-events-none" />
@@ -937,6 +1356,41 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
           className="mt-3 pt-3 border-t border-white/10 space-y-3 relative z-10"
           onClick={(e) => e.stopPropagation()}
         >
+          {isSold && (
+            <div className={cn(
+              "p-3 rounded-xl border text-xs flex items-center justify-between gap-3 shadow-md",
+              isAccountManager
+                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+            )}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Crown className="h-4 w-4 shrink-0 text-amber-400" />
+                <div className="min-w-0">
+                  <span className="font-bold text-white">Active Client Show: </span>
+                  {isAccountManager ? (
+                    <span>You are the designated Account Manager. Client lead rights and communications are reserved for your account.</span>
+                  ) : (
+                    <span>Communications reserved for Account Manager <strong className="text-white">{event.accountManagerName || 'Assigned AM'}</strong> ({event.accountManagerEmail || 'AM'}).</span>
+                  )}
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                Client
+              </span>
+            </div>
+          )}
+
+          {isPastUnsold && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-amber-400 shrink-0" />
+                <span>
+                  <strong>Show Date Has Passed:</strong> Since this event was not marked as "Sold", its exclusive claim is released in the database and is open for future years/appearances.
+                </span>
+              </div>
+            </div>
+          )}
+
           {event.status === "Contacted" && (
             <div className="flex items-center gap-2 bg-black/40 p-1.5 rounded border border-white/5 mb-1.5 self-start w-fit">
               <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 pl-1">
@@ -1042,6 +1496,17 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                       Using: <span className="text-white font-semibold font-mono">{selectedComposeContact.name}</span>
                     </span>
                   )}
+
+                  {/* Divider line */}
+                  <div className="hidden sm:block h-3.5 w-px bg-white/10" />
+
+                  {/* Cc: Display */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] font-mono uppercase tracking-wider font-bold text-slate-500">Cc:</span>
+                    <span className="text-white/80 font-semibold font-mono text-[9.5px] truncate max-w-[200px]" title={ccEmailDisplay || "No CC"}>
+                      {ccEmailDisplay || "None"}
+                    </span>
+                  </div>
 
                   {/* Divider line */}
                   <div className="hidden sm:block h-3.5 w-px bg-white/10" />
@@ -1224,7 +1689,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                         className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-primary hover:bg-secondary text-slate-900 font-bold rounded-lg text-[9px] cursor-pointer transition-all shadow-md"
                       >
                         <Zap className="h-3.5 w-3.5 text-slate-900 animate-pulse" />
-                        <span>New Email {preferredMailClient ? `(${preferredMailClient === 'gmail' ? 'Gmail' : preferredMailClient === 'outlook' ? 'Outlook' : preferredMailClient === 'yahoo' ? 'Yahoo' : 'Default'})` : ""}</span>
+                        <span>New Email {preferredMailClient ? `(${preferredMailClient === 'gmail' ? 'Gmail' : preferredMailClient === 'outlook' ? 'Outlook' : preferredMailClient === 'yahoo' ? 'Yahoo' : preferredMailClient === 'macmail' ? 'MacMail' : 'Default'})` : ""}</span>
                       </button>
                       {preferredMailClient && (
                         <button
@@ -1245,11 +1710,40 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                     <button
                       type="button"
                       onClick={async () => {
+                        // Generate timestamped note
+                        const nowStr = new Date().toLocaleString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        });
+
+                        const recipientText = selectedComposeContact
+                          ? `${selectedComposeContact.name} (${selectedComposeContact.email || "no email"})`
+                          : "unknown recipient";
+
+                        const ccListText = finalCcList.length > 0
+                          ? ` (Cc: ${finalCcList.join(", ")})`
+                          : "";
+
+                        const noteText = `Email outreach sent to ${recipientText}${ccListText}`;
+
+                        const newNote = {
+                          id: Math.random().toString(36).substring(2, 11),
+                          text: noteText,
+                          createdAt: nowStr,
+                        };
+
+                        const updatedNotes = [newNote, ...notesList];
+
                         setIsComposerOpen(false);
+                        await updateActionNotes(event.eventId, updatedNotes, noteText);
                         await updateStatus(event.eventId, "Contacted");
                       }}
                       className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-red-650 hover:bg-red-500 text-white font-bold rounded-lg text-[9px] cursor-pointer transition-all shadow-md shrink-0"
-                      title="Mark email as sent and change status to Contacted"
+                      title="Mark email as sent, log a note, and change status to Contacted"
                     >
                       <span>Mark as Sent</span>
                     </button>
@@ -1344,6 +1838,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                           {event.description || "No description yet. Click the edit button to add one."}
                         </div>
                       </div>
+                      <LeadTrackingLinks leadName={event.eventName} rep={repTag(profile)} />
                     </div>
                   )}
                 </div>
@@ -1499,75 +1994,105 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                   <div className="text-[9px] text-slate-500 italic py-4 text-center font-mono flex-1">No contacts yet.</div>
                 ) : (
                   <div className="space-y-2 overflow-y-auto custom-scrollbar pr-0.5 flex-1 mt-2 max-h-[380px]">
-                    {(event.contacts || []).map((contact, cIdx) => (
-                      <div key={cIdx} className="p-2.5 rounded bg-white/[0.015] border border-white/5 text-[10px] transition-all group/contact relative">
-                        {editingContactIdx === cIdx ? (
-                          <div className="space-y-1.5">
-                            {[
-                              { placeholder: 'Name *', value: editContactName, set: setEditContactName },
-                              { placeholder: 'Role / Title', value: editContactRole, set: setEditContactRole },
-                              { placeholder: 'Email', value: editContactEmail, set: setEditContactEmail },
-                              { placeholder: 'Phone', value: editContactPhone, set: setEditContactPhone },
-                              { placeholder: 'LinkedIn URL', value: editContactSocial, set: setEditContactSocial },
-                            ].map(({ placeholder, value, set }) => (
-                              <input
-                                key={placeholder}
-                                type="text"
-                                placeholder={placeholder}
-                                value={value}
-                                onChange={e => set(e.target.value)}
-                                className="w-full bg-black/40 border border-white/10 rounded px-2 py-1 text-[9.5px] text-white placeholder-slate-600 focus:outline-none focus:border-primary/40 font-sans"
-                              />
-                            ))}
-                            <div className="flex gap-1.5 pt-0.5">
-                              <button type="button" onClick={saveContactEdit} className="flex-1 py-1 bg-primary/20 hover:bg-primary/30 border border-primary/30 text-primary text-[8.5px] font-bold rounded cursor-pointer transition-all">Save</button>
-                              <button type="button" onClick={() => setEditingContactIdx(null)} className="px-2 py-1 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 text-[8.5px] rounded cursor-pointer transition-all">Cancel</button>
+                    {(event.contacts || []).map((contact, cIdx) => {
+                      const isCcSelected = contact.email && selectedCcEmails.includes(contact.email) && selectedComposeContact?.email !== contact.email;
+                      return (
+                        <div
+                          key={cIdx}
+                          className={cn(
+                            "p-2.5 rounded text-[10px] transition-all group/contact relative border",
+                            isCcSelected
+                              ? "bg-teal-500/10 border-teal-500/30"
+                              : "bg-white/[0.015] border-white/5"
+                          )}
+                        >
+                          {editingContactIdx === cIdx ? (
+                            <div className="space-y-1.5">
+                              {[
+                                { placeholder: 'Name *', value: editContactName, set: setEditContactName },
+                                { placeholder: 'Role / Title', value: editContactRole, set: setEditContactRole },
+                                { placeholder: 'Email', value: editContactEmail, set: setEditContactEmail },
+                                { placeholder: 'Phone', value: editContactPhone, set: setEditContactPhone },
+                                { placeholder: 'LinkedIn URL', value: editContactSocial, set: setEditContactSocial },
+                              ].map(({ placeholder, value, set }) => (
+                                <input
+                                  key={placeholder}
+                                  type="text"
+                                  placeholder={placeholder}
+                                  value={value}
+                                  onChange={e => set(e.target.value)}
+                                  className="w-full bg-black/40 border border-white/10 rounded px-2 py-1 text-[9.5px] text-white placeholder-slate-600 focus:outline-none focus:border-primary/40 font-sans"
+                                />
+                              ))}
+                              <div className="flex gap-1.5 pt-0.5">
+                                <button type="button" onClick={saveContactEdit} className="flex-1 py-1 bg-primary/20 hover:bg-primary/30 border border-primary/30 text-primary text-[8.5px] font-bold rounded cursor-pointer transition-all">Save</button>
+                                <button type="button" onClick={() => setEditingContactIdx(null)} className="px-2 py-1 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 text-[8.5px] rounded cursor-pointer transition-all">Cancel</button>
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="flex items-start justify-between gap-1">
-                              <div className="flex flex-col gap-0.5 min-w-0">
-                                <span className="font-semibold text-slate-200 text-[10.5px] truncate">{contact.name}</span>
-                                {contact.role && (
-                                  <span className="text-[7px] uppercase tracking-widest text-primary font-bold px-1.5 py-0.5 bg-primary/10 rounded border border-primary/10 self-start font-mono">{contact.role}</span>
+                          ) : (
+                            <>
+                              <div className="flex items-start justify-between gap-1">
+                                <div className="flex items-start gap-2 min-w-0">
+                                  {isComposerOpen && contact.email && (
+                                    <input
+                                      type="checkbox"
+                                      disabled={selectedComposeContact?.email === contact.email}
+                                      checked={!!isCcSelected}
+                                      onChange={(e) => {
+                                        if (e.target.checked) {
+                                          setSelectedCcEmails([...selectedCcEmails, contact.email]);
+                                        } else {
+                                          setSelectedCcEmails(selectedCcEmails.filter(email => email !== contact.email));
+                                        }
+                                      }}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="mt-0.5 h-3.5 w-3.5 rounded border-white/20 bg-black/40 text-teal-500 focus:ring-teal-500/40 focus:ring-offset-0 focus:outline-none cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
+                                      title={selectedComposeContact?.email === contact.email ? "Primary recipient (To:) cannot be CC'd" : "CC this contact"}
+                                    />
+                                  )}
+                                  <div className="flex flex-col gap-0.5 min-w-0">
+                                    <span className="font-semibold text-slate-200 text-[10.5px] truncate">{contact.name}</span>
+                                    {contact.role && (
+                                      <span className="text-[7px] uppercase tracking-widest text-primary font-bold px-1.5 py-0.5 bg-primary/10 rounded border border-primary/10 self-start font-mono mt-0.5">{contact.role}</span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="flex gap-1 opacity-0 group-hover/contact:opacity-100 transition-all shrink-0">
+                                  <button type="button" onClick={() => startEditingContact(cIdx)} className="p-0.5 hover:bg-white/10 text-slate-500 hover:text-white rounded transition-all cursor-pointer" title="Edit contact">
+                                    <Edit3 className="h-2.5 w-2.5" />
+                                  </button>
+                                  <button type="button" onClick={() => handleDeleteContact(cIdx)} className="p-0.5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded transition-all cursor-pointer" title="Remove contact">
+                                    <Trash2 className="h-2.5 w-2.5" />
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="space-y-1 text-[9px] text-slate-400 font-mono mt-1.5">
+                                {contact.email && (
+                                  <div className="flex items-center gap-1.5 truncate">
+                                    <Mail className="h-2.5 w-2.5 text-slate-600 shrink-0" />
+                                    <span className="text-slate-300">{contact.email}</span>
+                                  </div>
+                                )}
+                                {contact.phone && (
+                                  <div className="flex items-center gap-1.5 truncate">
+                                    <Phone className="h-2.5 w-2.5 text-slate-600 shrink-0" />
+                                    <span>{contact.phone}</span>
+                                  </div>
+                                )}
+                                {contact.social && (
+                                  <a href={contact.social.startsWith("http") ? contact.social : `https://${contact.social}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[#0A66C2] hover:text-[#0A66C2]/80 transition-colors">
+                                    <svg className="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                                    </svg>
+                                    <span className="text-[9px] font-mono">LinkedIn</span>
+                                  </a>
                                 )}
                               </div>
-                              <div className="flex gap-1 opacity-0 group-hover/contact:opacity-100 transition-all shrink-0">
-                                <button type="button" onClick={() => startEditingContact(cIdx)} className="p-0.5 hover:bg-white/10 text-slate-500 hover:text-white rounded transition-all cursor-pointer" title="Edit contact">
-                                  <Edit3 className="h-2.5 w-2.5" />
-                                </button>
-                                <button type="button" onClick={() => handleDeleteContact(cIdx)} className="p-0.5 hover:bg-red-500/10 text-slate-500 hover:text-red-400 rounded transition-all cursor-pointer" title="Remove contact">
-                                  <Trash2 className="h-2.5 w-2.5" />
-                                </button>
-                              </div>
-                            </div>
-                            <div className="space-y-1 text-[9px] text-slate-400 font-mono mt-1.5">
-                              {contact.email && (
-                                <div className="flex items-center gap-1.5 truncate">
-                                  <Mail className="h-2.5 w-2.5 text-slate-600 shrink-0" />
-                                  <span className="text-slate-300">{contact.email}</span>
-                                </div>
-                              )}
-                              {contact.phone && (
-                                <div className="flex items-center gap-1.5 truncate">
-                                  <Phone className="h-2.5 w-2.5 text-slate-600 shrink-0" />
-                                  <span>{contact.phone}</span>
-                                </div>
-                              )}
-                              {contact.social && (
-                                <a href={contact.social.startsWith("http") ? contact.social : `https://${contact.social}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[#0A66C2] hover:text-[#0A66C2]/80 transition-colors">
-                                  <svg className="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                                  </svg>
-                                  <span className="text-[9px] font-mono">LinkedIn</span>
-                                </a>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    ))}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1657,6 +2182,451 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
             </div>
           )}
 
+          {/* Pre-Send Email Verification Modal (Native Top-Layer Dialog) */}
+          <dialog
+            ref={verifyDialogRef}
+            aria-labelledby={`email-verify-title-${event.eventId}`}
+            onClose={() => {
+              if (isEmailVerifierOpen) closeEmailVerifier();
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="m-auto bg-transparent p-0 border-0 outline-none backdrop:bg-black/80 backdrop:backdrop-blur-sm max-w-md w-[calc(100%-2rem)] text-left select-text"
+          >
+            {isEmailVerifierOpen && (() => {
+              const totalCount = verifyItems.length;
+              const completedCount = verifyItems.filter(
+                (i) => i.status === "verified" || i.status === "failed"
+              ).length;
+              const verifiedCount = verifyItems.filter((i) => i.status === "verified").length;
+              const failedCount = verifyItems.filter((i) => i.status === "failed").length;
+              const pendingReverifyCount = verifyItems.filter(
+                (i) => i.status === "needs_reverify"
+              ).length;
+              const isActivelyVerifying = verifyItems.some((i) => i.status === "verifying");
+              const allVerified =
+                (totalCount > 0 && verifiedCount === totalCount && !isActivelyVerifying) ||
+                (totalCount === 0 && onlyInternalRecipients);
+
+              const progressPercent = onlyInternalRecipients && totalCount === 0
+                ? 100
+                : totalCount === 0
+                  ? 0
+                  : isActivelyVerifying && completedCount === 0
+                    ? 15
+                    : Math.round((completedCount / totalCount) * 100);
+
+              const activeEmailSet = new Set(
+                verifyItems.map((vi) => vi.email.trim().toLowerCase())
+              );
+              const availableReplacementContacts = (event.contacts || []).filter(
+                (c) =>
+                  c.email &&
+                  c.email.trim() !== "" &&
+                  !isExcludedDruidEmail(c.email) &&
+                  !activeEmailSet.has(c.email.trim().toLowerCase())
+              );
+
+              return (
+                <div className="bg-[#0b0f19] border border-primary/30 rounded-2xl p-5 w-full space-y-4 shadow-2xl">
+                  {/* Header */}
+                  <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                        <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                      </div>
+                      <div>
+                        <h1
+                          id={`email-verify-title-${event.eventId}`}
+                          className="text-xs font-bold text-white uppercase tracking-wider font-mono"
+                        >
+                          Email Verification
+                        </h1>
+                        <p className="text-[10px] text-slate-400 mt-0.5">
+                          Checking selected external recipients (SMTP, MX &amp; catch-all)
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeEmailVerifier}
+                      aria-label="Close email verification dialog"
+                      className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <span className="text-slate-300 font-semibold">
+                        {isActivelyVerifying
+                          ? `Verifying ${completedCount} of ${totalCount}...`
+                          : allVerified
+                            ? "Verification Complete"
+                            : pendingReverifyCount > 0
+                              ? `${pendingReverifyCount} replacement contact(s) ready to re-verify`
+                              : failedCount > 0
+                                ? `${failedCount} email(s) failed verification`
+                                : "Select a recipient email to verify"}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold tabular-nums",
+                          allVerified
+                            ? "text-emerald-400"
+                            : failedCount > 0
+                              ? "text-red-400"
+                              : "text-primary"
+                        )}
+                      >
+                        {progressPercent}%
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={progressPercent}
+                      aria-label="Email verification progress"
+                      className="w-full h-2 rounded-full bg-white/5 border border-white/10 overflow-hidden"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full transition-all duration-500 ease-out",
+                          allVerified
+                            ? "bg-gradient-to-r from-emerald-500 to-teal-400"
+                            : failedCount > 0
+                              ? "bg-gradient-to-r from-amber-500 to-red-500"
+                              : "bg-gradient-to-r from-primary to-teal-400",
+                          isActivelyVerifying && "animate-pulse"
+                        )}
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {verifySystemError && (
+                    <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[10px] text-red-300 flex items-start gap-2">
+                      <AlertCircle className="h-3.5 w-3.5 text-red-400 shrink-0 mt-0.5" />
+                      <span>{verifySystemError}</span>
+                    </div>
+                  )}
+
+                  {/* Selected To: & CC: Bullet List */}
+                  {totalCount > 0 ? (
+                    <ul className="space-y-2.5 max-h-[260px] overflow-y-auto custom-scrollbar pr-0.5 list-none m-0 p-0">
+                      {verifyItems.map((item) => {
+                        const isReplacingThis = replacingItemId === item.id;
+                        return (
+                          <li
+                            key={item.id}
+                            className={cn(
+                              "p-3 rounded-xl border transition-all",
+                              item.status === "verified"
+                                ? "bg-emerald-500/[0.07] border-emerald-500/30"
+                                : item.status === "failed"
+                                  ? "bg-red-500/[0.08] border-red-500/35"
+                                  : item.status === "needs_reverify"
+                                    ? "bg-amber-500/[0.08] border-amber-500/35"
+                                    : "bg-white/[0.03] border-white/10"
+                            )}
+                          >
+                            <div className="flex items-start justify-between gap-2.5">
+                              {/* Bullet + Recipient details */}
+                              <div className="flex items-start gap-2 min-w-0">
+                                <span
+                                  className={cn(
+                                    "mt-1.5 h-1.5 w-1.5 rounded-full shrink-0",
+                                    item.status === "verified"
+                                      ? "bg-emerald-400"
+                                      : item.status === "failed"
+                                        ? "bg-red-400"
+                                        : item.status === "needs_reverify"
+                                          ? "bg-amber-400"
+                                          : "bg-primary"
+                                  )}
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      className={cn(
+                                        "px-1.5 py-0.5 rounded text-[8px] font-bold uppercase font-mono tracking-wider border",
+                                        item.recipientType === "To"
+                                          ? "bg-primary/15 text-primary border-primary/30"
+                                          : "bg-teal-500/15 text-teal-300 border-teal-500/30"
+                                      )}
+                                    >
+                                      {item.recipientType}:
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-white truncate">
+                                      {item.name}
+                                    </span>
+                                    {item.role && (
+                                      <span className="text-[8.5px] text-slate-400 truncate">
+                                        ({item.role})
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10.5px] font-mono text-slate-200 mt-1 break-all">
+                                    {item.email}
+                                  </div>
+                                  {item.reason && (
+                                    <div
+                                      className={cn(
+                                        "text-[9px] mt-0.5",
+                                        item.status === "verified"
+                                          ? "text-emerald-300/90"
+                                          : item.status === "failed"
+                                            ? "text-red-300"
+                                            : item.status === "needs_reverify"
+                                              ? "text-amber-300"
+                                              : "text-slate-400"
+                                      )}
+                                    >
+                                      {item.reason}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Status Icon & Failed Action Controls */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {item.status === "verifying" && (
+                                  <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                                )}
+                                {item.status === "verified" && (
+                                  <CheckCircle2
+                                    className="h-5 w-5 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.45)]"
+                                    aria-label="Verified"
+                                  />
+                                )}
+                                {(item.status === "failed" || item.status === "needs_reverify") && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReplacingItemId(isReplacingThis ? null : item.id);
+                                        setCustomReplaceEmail("");
+                                      }}
+                                      title="Replace with another contact"
+                                      className={cn(
+                                        "p-1.5 rounded-lg border text-[9px] font-bold flex items-center gap-1 transition-all cursor-pointer",
+                                        isReplacingThis
+                                          ? "bg-amber-500/25 border-amber-400/50 text-amber-200"
+                                          : "bg-white/5 hover:bg-amber-500/15 border-white/10 hover:border-amber-500/35 text-slate-300 hover:text-amber-300"
+                                      )}
+                                    >
+                                      <RefreshCw className="h-3 w-3" />
+                                      <span>Replace</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveFailedVerifyItem(item.id)}
+                                      title="Remove this failed email address"
+                                      aria-label={`Remove ${item.email}`}
+                                      className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-300 hover:text-white transition-all cursor-pointer"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Inline Replace Contact Picker */}
+                            {isReplacingThis && (
+                              <div className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+                                <div className="text-[9px] font-bold uppercase tracking-wider text-amber-300 font-mono">
+                                  Select Replacement Contact
+                                </div>
+                                {availableReplacementContacts.length > 0 ? (
+                                  <div className="space-y-1.5 max-h-[130px] overflow-y-auto custom-scrollbar">
+                                    {availableReplacementContacts.map((cand, cIdx) => (
+                                      <button
+                                        key={cIdx}
+                                        type="button"
+                                        onClick={() =>
+                                          handleReplaceFailedVerifyItem(item.id, {
+                                            name: cand.name,
+                                            role: cand.role,
+                                            email: cand.email!,
+                                            contactObj: cand,
+                                          })
+                                        }
+                                        className="w-full text-left px-2.5 py-1.5 rounded-lg bg-black/50 hover:bg-primary/15 border border-white/10 hover:border-primary/35 transition-all flex items-center justify-between gap-2 cursor-pointer"
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="text-[10px] font-semibold text-white truncate">
+                                            {cand.name}{" "}
+                                            {cand.role ? (
+                                              <span className="text-[8.5px] text-slate-400 font-normal">
+                                                • {cand.role}
+                                              </span>
+                                            ) : null}
+                                          </div>
+                                          <div className="text-[9.5px] font-mono text-primary truncate">
+                                            {cand.email}
+                                          </div>
+                                        </div>
+                                        <span className="text-[8.5px] font-bold uppercase tracking-wider text-emerald-400 shrink-0">
+                                          Use
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="text-[9.5px] text-slate-400 italic">
+                                    No other unused contacts with an email address on this card.
+                                  </div>
+                                )}
+
+                                {/* Manual replacement email fallback */}
+                                <div className="flex items-center gap-1.5 pt-1">
+                                  <input
+                                    type="email"
+                                    value={customReplaceEmail}
+                                    onChange={(e) => setCustomReplaceEmail(e.target.value)}
+                                    placeholder="Or enter replacement email..."
+                                    className="flex-1 bg-black/60 border border-white/15 focus:border-primary/50 rounded-lg px-2.5 py-1 text-[10px] text-white placeholder-slate-500 focus:outline-none font-mono"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={!customReplaceEmail.trim() || isExcludedDruidEmail(customReplaceEmail)}
+                                    onClick={() =>
+                                      handleReplaceFailedVerifyItem(item.id, {
+                                        name: item.name,
+                                        role: item.role,
+                                        email: customReplaceEmail.trim(),
+                                      })
+                                    }
+                                    className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[9.5px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    Apply
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : onlyInternalRecipients ? (
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[10.5px] text-emerald-200">
+                      Only internal Druid domain recipients were selected (excluded from external verification).
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-2.5">
+                      <p className="text-[10.5px] text-slate-300">
+                        No external recipient email is currently selected. Pick an available contact to verify:
+                      </p>
+                      {availableReplacementContacts.length > 0 ? (
+                        <div className="space-y-1.5 max-h-[140px] overflow-y-auto custom-scrollbar">
+                          {availableReplacementContacts.map((cand, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => handleAddContactWhenEmptyAndVerify(cand)}
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg bg-black/50 hover:bg-primary/15 border border-white/10 hover:border-primary/35 transition-all flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-semibold text-white truncate">
+                                  {cand.name}
+                                </div>
+                                <div className="text-[9.5px] font-mono text-primary truncate">
+                                  {cand.email}
+                                </div>
+                              </div>
+                              <span className="text-[8.5px] font-bold uppercase text-primary shrink-0">
+                                Select &amp; Verify
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[9.5px] text-amber-300/90 italic">
+                          Add an email address to a contact on this card first, then click New Email.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Re-verify prompt banner (only runs newly replaced contacts) */}
+                  {pendingReverifyCount > 0 && !isActivelyVerifying && (
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex items-center justify-between gap-3">
+                      <div className="text-[10px] text-amber-200 leading-snug">
+                        <strong className="text-amber-300">Replacement selected:</strong> Re-verify only the{" "}
+                        {pendingReverifyCount === 1 ? "newly replaced contact" : `${pendingReverifyCount} replaced contacts`} to unlock Next.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleReverifyReplacedContacts}
+                        className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider flex items-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>Re-Verify ({pendingReverifyCount})</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Big Green Circled Checkmark Confirmation once ALL selected emails pass */}
+                  {allVerified && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="flex flex-col items-center justify-center py-2.5 text-center space-y-1.5"
+                    >
+                      <div className="h-14 w-14 rounded-full bg-emerald-500/15 border-2 border-emerald-400 flex items-center justify-center shadow-[0_0_24px_rgba(16,185,129,0.4)]">
+                        <Check className="h-8 w-8 text-emerald-400 stroke-[3]" />
+                      </div>
+                      <span className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider font-mono">
+                        All Selected Emails Verified
+                      </span>
+                    </motion.div>
+                  )}
+
+                  {/* Footer: Cancel + NEXT (grayscale & unclickable until all have green checkmarks) */}
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={closeEmailVerifier}
+                      className="px-3.5 py-2 bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/10 rounded-xl text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all"
+                    >
+                      Cancel
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {allVerified && preferredMailClient && (
+                        <button
+                          type="button"
+                          onClick={() => handleProceedFromVerification(true)}
+                          className="px-2.5 py-2 text-[9.5px] text-slate-400 hover:text-white underline cursor-pointer font-mono"
+                          title="Open Select Email Client menu instead of remembered client"
+                        >
+                          Choose Client
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={!allVerified}
+                        onClick={() => handleProceedFromVerification(false)}
+                        className={cn(
+                          "px-6 py-2 rounded-xl text-[11px] font-extrabold uppercase tracking-widest font-mono transition-all flex items-center gap-1.5",
+                          allVerified
+                            ? "bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 shadow-[0_6px_20px_rgba(16,185,129,0.45)] hover:scale-[1.02] active:scale-95 cursor-pointer"
+                            : "bg-zinc-800 text-zinc-500 border border-zinc-700 grayscale opacity-60 cursor-not-allowed"
+                        )}
+                      >
+                        <span>NEXT</span>
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </dialog>
+
           {/* Select Email Client Modal */}
           {isMailClientSelectorOpen && (
             <div className="absolute inset-0 z-40 bg-zinc-950/90 flex items-center justify-center p-4">
@@ -1681,25 +2651,115 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                     <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors">
                       Default Mail App
                     </span>
-                    <span className="text-[9px] text-slate-455">
-                      Opens Outlook, Mac Mail, Windows Mail (via mailto)
+                    <span className="text-[9px] text-slate-400">
+                      Opens system default email app (via mailto)
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => {
-                      launchEmailClient("gmail");
+                      launchEmailClient("macmail");
                     }}
                     className="w-full text-left p-2.5 rounded-lg bg-white/[0.02] hover:bg-primary/10 border border-white/5 hover:border-primary/25 transition-all flex flex-col gap-0.5 group/item cursor-pointer"
                   >
-                    <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors">
-                      Google Gmail (Web)
+                    <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors flex items-center justify-between">
+                      <span>MacMail</span>
+                      <span className="text-[8px] px-1.5 py-0.2 rounded bg-white/10 text-slate-300 font-mono">macOS</span>
                     </span>
-                    <span className="text-[9px] text-slate-455">
-                      Opens compose window in mail.google.com
+                    <span className="text-[9px] text-slate-400">
+                      Opens Apple Mail app (via mailto)
                     </span>
                   </button>
+
+                  <div className="w-full text-left p-2.5 rounded-lg bg-white/[0.02] hover:bg-primary/10 border border-white/5 hover:border-primary/25 transition-all flex flex-col gap-1.5 group/item">
+                    <div 
+                      onClick={() => launchEmailClient("gmail")}
+                      className="flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors">
+                        Google Gmail (Web)
+                      </span>
+                      <span className="text-[8px] px-1.5 py-0.2 rounded bg-primary/15 text-primary font-mono font-bold">
+                        Auto-Copied Text
+                      </span>
+                    </div>
+                    <span className="text-[9px] text-slate-400 leading-normal">
+                      Opens a compact prefilled composer pop-up with recipient, subject, and message body.
+                    </span>
+
+                    {/* Sender Account field */}
+                    <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/5" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-[8.5px] text-slate-400 shrink-0 font-medium">Sender:</span>
+                      <input
+                        type="text"
+                        value={preferredGmailSender}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setPreferredGmailSender(val);
+                          if (val) {
+                            localStorage.setItem("preferred_gmail_sender", val);
+                          } else {
+                            localStorage.removeItem("preferred_gmail_sender");
+                          }
+                        }}
+                        placeholder="Leave blank to pick Google account on click"
+                        className="bg-zinc-900 border border-white/10 focus:border-primary/50 rounded px-2 py-0.5 text-[8.5px] text-slate-200 flex-1 placeholder:text-slate-500 focus:outline-none truncate font-mono"
+                        title="Your Gmail address to send from, or leave blank to prompt Google account picker before compose"
+                      />
+                      {preferredGmailSender ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreferredGmailSender("");
+                            localStorage.removeItem("preferred_gmail_sender");
+                          }}
+                          className="text-[7.5px] text-slate-400 hover:text-white underline shrink-0 cursor-pointer"
+                          title="Clear to prompt Google account picker every time"
+                        >
+                          Clear
+                        </button>
+                      ) : userEmail && userEmail !== "No Email" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreferredGmailSender(userEmail);
+                            localStorage.setItem("preferred_gmail_sender", userEmail);
+                          }}
+                          className="text-[7.5px] text-primary/80 hover:text-primary underline shrink-0 cursor-pointer"
+                          title={`Use ${userEmail}`}
+                        >
+                          Use {userEmail}
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          window.open(
+                            "https://accounts.google.com/AccountChooser?service=mail&continue=https%3A%2F%2Fmail.google.com%2Fmail%2F",
+                            "_blank"
+                          );
+                        }}
+                        className="py-1.5 px-2.5 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 rounded text-[9px] font-medium transition-all cursor-pointer flex items-center gap-1 shrink-0"
+                        title="Open standard Google account selection window to choose or switch your active account"
+                      >
+                        <span>Select Account</span>
+                        <span className="text-[8px] text-slate-400">↗</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => launchEmailClient("gmail")}
+                        className="flex-1 py-1.5 px-3 bg-primary hover:bg-secondary text-slate-900 font-bold rounded text-[9px] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                        title="Open pre-filled minimal composer popup with recipient, subject and body"
+                      >
+                        <Zap className="h-3 w-3" />
+                        <span>Prefilled Pop-up</span>
+                      </button>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
@@ -1711,7 +2771,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                     <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors">
                       Outlook Web (OWA)
                     </span>
-                    <span className="text-[9px] text-slate-455">
+                    <span className="text-[9px] text-slate-400">
                       Opens compose window in outlook.live.com
                     </span>
                   </button>
@@ -1726,7 +2786,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({
                     <span className="text-xs font-semibold text-slate-200 group-hover/item:text-primary transition-colors">
                       Yahoo Mail (Web)
                     </span>
-                    <span className="text-[9px] text-slate-455">
+                    <span className="text-[9px] text-slate-400">
                       Opens compose window in yahoo.com mail
                     </span>
                   </button>

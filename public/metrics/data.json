@@ -1,0 +1,3323 @@
+{
+ "meta": {
+  "generated": "2026-07-26",
+  "show_year": 2025,
+  "universe": 259,
+  "unmatched": [],
+  "sources": [
+   {
+    "name": "TSNN Top 250 Trade Shows (2026-2027 edition, 2025 actuals)",
+    "url": "https://www.tsnn.com/tsnn-top-250-dashboard",
+    "used_for": "Show-level NSF, attendance, exhibitors, city, date, organizer"
+   },
+   {
+    "name": "CEIR Q3 2025 Index Report (IAEE press release)",
+    "url": "https://www.iaee.com/news/ceir-q3-2025-index-report-shows-exhibition-industry-registers-a-modest-decline-amid-broader-economic-concerns/",
+    "used_for": "Industry-wide recovery vs 2019, cancellation rate, component detail"
+   },
+   {
+    "name": "2026 CEIR Index Report (IAEE press release)",
+    "url": "https://www.iaee.com/news/iaee-releases-2026-ceir-index-report/",
+    "used_for": "2026 industry growth forecast, 14-sector framework"
+   },
+   {
+    "name": "UFI Global Exhibition Barometer, 36th ed. (via TSNN analysis)",
+    "url": "https://www.tsnn.com/event-planning/tsnn-analysis-8-top-trends-for-the-u-s-exhibition-industry-in-2026",
+    "used_for": "US organizer sentiment, revenue mix, workforce plans"
+   }
+  ]
+ },
+ "industry": {
+  "forecast_2026_pct": 2.1,
+  "vs_2019_total_index_pct": -11.1,
+  "vs_2019_exhibitors_pct": -5.0,
+  "vs_2019_nsf_pct": -8.3,
+  "vs_2019_attendees_pct": -12.3,
+  "vs_2019_real_revenue_pct": -18.2,
+  "events_above_prepandemic_pct": 39.3,
+  "cancellation_rate_pct": 0.5,
+  "organizers_expecting_growth_2026_pct": 92,
+  "sponsorship_revenue_up_5pct_or_more": 75,
+  "space_revenue_up_5pct_or_more": 33,
+  "organizers_adding_staff_pct": 38,
+  "organizers_using_ai_pct": 87
+ },
+ "categories": [
+  {
+   "category": "Agriculture & Agribusiness",
+   "group": "Agriculture & Food Systems",
+   "shows": 16,
+   "total_nsf": 12902908,
+   "median_nsf": 229767,
+   "total_attendees": 687412,
+   "median_attendees": 25568,
+   "total_exhibitors": 9032,
+   "median_exhibitors": 459,
+   "top_shows": [
+    {
+     "show": "Farm Progress Show",
+     "city": "Decatur",
+     "state": "IL",
+     "nsf": 2998771,
+     "attendees": 161000,
+     "exhibitors": 548,
+     "organizer": "Informa",
+     "date": "August 26-28, 2025"
+    },
+    {
+     "show": "World Ag Expo\u00ae",
+     "city": "Tulare",
+     "state": "CA",
+     "nsf": 2600000,
+     "attendees": 100000,
+     "exhibitors": 1274,
+     "organizer": "International Agri-Center\u00ae",
+     "date": "February 11-13, 2025"
+    },
+    {
+     "show": "Husker Harvest Days",
+     "city": "Grand Island",
+     "state": "NE",
+     "nsf": 2232694,
+     "attendees": 25737,
+     "exhibitors": 460,
+     "organizer": "Informa",
+     "date": "September 9-11, 2025"
+    },
+    {
+     "show": "Dakotafest",
+     "city": "Mitchell",
+     "state": "SD",
+     "nsf": 1255900,
+     "attendees": 25400,
+     "exhibitors": 459,
+     "organizer": "IDEAg Group",
+     "date": "August 19-21, 2025"
+    },
+    {
+     "show": "Minnesota Farmfest",
+     "city": "Morgan",
+     "state": "MN",
+     "nsf": 1169450,
+     "attendees": 26000,
+     "exhibitors": 374,
+     "organizer": "IDEAg Group",
+     "date": "August 5-7, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 87.2,
+    "budget": 78.7,
+    "audience": 87.2
+   },
+   "score": 84.2
+  },
+  {
+   "category": "Automotive",
+   "group": "Transportation & Mobility",
+   "shows": 6,
+   "total_nsf": 2665856,
+   "median_nsf": 378998,
+   "total_attendees": 317586,
+   "median_attendees": 27538,
+   "total_exhibitors": 6702,
+   "median_exhibitors": 782,
+   "top_shows": [
+    {
+     "show": "SEMA Show",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 1140950,
+     "attendees": 131942,
+     "exhibitors": 2283,
+     "organizer": "Specialty Equipment Market Association",
+     "date": "November 4-7, 2025"
+    },
+    {
+     "show": "AAPEX (Automotive Aftermarket Products Expo)",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 478210,
+     "attendees": 119088,
+     "exhibitors": 2088,
+     "organizer": "William T. Glasgow, Inc.",
+     "date": "November 4-6, 2025"
+    },
+    {
+     "show": "PRI Show",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 381200,
+     "attendees": 40000,
+     "exhibitors": 1061,
+     "organizer": "Specialty Equipment Market Association (SEMA)",
+     "date": "December 11-13, 2025"
+    },
+    {
+     "show": "NADA Show",
+     "city": "New Orleans",
+     "state": "LA",
+     "nsf": 376796,
+     "attendees": 15076,
+     "exhibitors": 504,
+     "organizer": "National Automobile Dealers Association (NADA)",
+     "date": "January 23-26, 2025"
+    },
+    {
+     "show": "The Car Wash Show 2025",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 216000,
+     "attendees": 8505,
+     "exhibitors": 437,
+     "organizer": "International Carwash Association",
+     "date": "April 26-28, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 74.5,
+    "budget": 91.5,
+    "audience": 89.4
+   },
+   "score": 84.2
+  },
+  {
+   "category": "Entertainment & Media",
+   "group": "Marketing, Media & Communications",
+   "shows": 5,
+   "total_nsf": 1313044,
+   "median_nsf": 273800,
+   "total_attendees": 155235,
+   "median_attendees": 29863,
+   "total_exhibitors": 4278,
+   "median_exhibitors": 664,
+   "top_shows": [
+    {
+     "show": "The NAMM Show",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 388577,
+     "attendees": 63032,
+     "exhibitors": 1850,
+     "organizer": "National Association of Music Merchants (NAMM)",
+     "date": "January 21-25, 2025"
+    },
+    {
+     "show": "PGA Show (Professional Golfers' Association of America)",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 375150,
+     "attendees": 32999,
+     "exhibitors": 1040,
+     "organizer": "RX Global",
+     "date": "January 21-24, 2025"
+    },
+    {
+     "show": "G2E - Global Gaming Expo",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 273800,
+     "attendees": 23324,
+     "exhibitors": 360,
+     "organizer": "RX Global & American Gaming Association (AGA)",
+     "date": "October 6-9, 2025"
+    },
+    {
+     "show": "TMEA Clinic/Convention",
+     "city": "San Antonio",
+     "state": "TX",
+     "nsf": 179000,
+     "attendees": 29863,
+     "exhibitors": 664,
+     "organizer": "Texas Music Educators Association",
+     "date": "February 12-15, 2025"
+    },
+    {
+     "show": "Indian Gaming Tradeshow & Convention",
+     "city": "San Diego",
+     "state": "CA",
+     "nsf": 96517,
+     "attendees": 6017,
+     "exhibitors": 364,
+     "organizer": "Clarion Events Inc.",
+     "date": "March 31-3, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 63.8,
+    "budget": 85.1,
+    "audience": 91.5
+   },
+   "score": 78.2
+  },
+  {
+   "category": "Retail & E-commerce",
+   "group": "Retail, Consumer & Commerce",
+   "shows": 16,
+   "total_nsf": 4075778,
+   "median_nsf": 165765,
+   "total_attendees": 160141,
+   "median_attendees": 17347,
+   "total_exhibitors": 11328,
+   "median_exhibitors": 832,
+   "top_shows": [
+    {
+     "show": "Equip Exposition",
+     "city": "Louisville",
+     "state": "KY",
+     "nsf": 1398338,
+     "attendees": 29535,
+     "exhibitors": 928,
+     "organizer": "Outdoor Power Equipment Institute (OPEI)",
+     "date": "October 21-24, 2025"
+    },
+    {
+     "show": "JCK",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 468473,
+     "attendees": 29364,
+     "exhibitors": 1835,
+     "organizer": "RX Global",
+     "date": "June 6-9, 2025"
+    },
+    {
+     "show": "Global Pet Expo",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 351600,
+     "attendees": 17347,
+     "exhibitors": 1107,
+     "organizer": "American Pet Products Association and Pet Industry Distributors Association",
+     "date": "March 26-28, 2025"
+    },
+    {
+     "show": "SuperZoo",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 351000,
+     "attendees": 22000,
+     "exhibitors": 1200,
+     "organizer": "World Pet Association",
+     "date": "August 13-15, 2025"
+    },
+    {
+     "show": "NRF 2025: Retail's Big Show",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 331940,
+     "attendees": 40000,
+     "exhibitors": 965,
+     "organizer": "National Retail Federation (NRF)",
+     "date": "January 12-14, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 87.2,
+    "budget": 63.8,
+    "audience": 70.2
+   },
+   "score": 74.8
+  },
+  {
+   "category": "Security & Surveillance",
+   "group": "Security & Defense",
+   "shows": 6,
+   "total_nsf": 1426418,
+   "median_nsf": 246170,
+   "total_attendees": 94146,
+   "median_attendees": 13120,
+   "total_exhibitors": 3269,
+   "median_exhibitors": 633,
+   "top_shows": [
+    {
+     "show": "FDIC International (Fire Department Instructors Conference)",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 533420,
+     "attendees": 37081,
+     "exhibitors": 838,
+     "organizer": "Clarion Events North America",
+     "date": "April 7-12, 2025"
+    },
+    {
+     "show": "37th Annual Police Security Expo 2025",
+     "city": "Atlantic City",
+     "state": "NJ",
+     "nsf": 302600,
+     "attendees": 9937,
+     "exhibitors": 618,
+     "organizer": "Sitework Associates, Inc. Expo Management",
+     "date": "June 24-25, 2025"
+    },
+    {
+     "show": "ISC West",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 282200,
+     "attendees": 19247,
+     "exhibitors": 744,
+     "organizer": "RX Global",
+     "date": "March 31-April 4, 2025"
+    },
+    {
+     "show": "IACP 2025",
+     "city": "Denver",
+     "state": "CO",
+     "nsf": 210140,
+     "attendees": 16304,
+     "exhibitors": 649,
+     "organizer": "International Association of Chiefs of Police (IACP)",
+     "date": "October 18-21, 2025"
+    },
+    {
+     "show": "APCO Annual Conference & Expo",
+     "city": "Baltimore",
+     "state": "MD",
+     "nsf": 62000,
+     "attendees": 5041,
+     "exhibitors": 228,
+     "organizer": "APCO International",
+     "date": "July 27-30, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 74.5,
+    "budget": 80.9,
+    "audience": 61.7
+   },
+   "score": 73.5
+  },
+  {
+   "category": "Defense & Security",
+   "group": "Security & Defense",
+   "shows": 7,
+   "total_nsf": 1768199,
+   "median_nsf": 150000,
+   "total_attendees": 149564,
+   "median_attendees": 17930,
+   "total_exhibitors": 5838,
+   "median_exhibitors": 624,
+   "top_shows": [
+    {
+     "show": "SHOT Show (Shooting, Hunting & Outdoor Trade Show)",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 831603,
+     "attendees": 54361,
+     "exhibitors": 2857,
+     "organizer": "National Shooting Sports Foundation (NSSF)",
+     "date": "January 21-24, 2025"
+    },
+    {
+     "show": "AUSA Annual Meeting & Exposition",
+     "city": "Washington",
+     "state": "DC",
+     "nsf": 350000,
+     "attendees": 36804,
+     "exhibitors": 722,
+     "organizer": "Association of the United States Army (AUSA)",
+     "date": "October 13-15, 2025"
+    },
+    {
+     "show": "Sea-Air-Space Conference & Exposition",
+     "city": "Washington",
+     "state": "DC",
+     "nsf": 165506,
+     "attendees": 15970,
+     "exhibitors": 624,
+     "organizer": "Navy League of the United States",
+     "date": "April 6-9, 2025"
+    },
+    {
+     "show": "Global Security Exchange (GSX)",
+     "city": "New Orleans",
+     "state": "LA",
+     "nsf": 150000,
+     "attendees": 16000,
+     "exhibitors": 495,
+     "organizer": "ASIS International",
+     "date": "September 29-1, 2025"
+    },
+    {
+     "show": "SOF Week Exhibition",
+     "city": "Tampa",
+     "state": "FL",
+     "nsf": 148000,
+     "attendees": 19861,
+     "exhibitors": 743,
+     "organizer": "Global Special Operation Forces Foundation (GSOF) / MCI USA",
+     "date": "May 5-8, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 80.9,
+    "budget": 57.4,
+    "audience": 76.6
+   },
+   "score": 71.6
+  },
+  {
+   "category": "Energy & Utilities",
+   "group": "Energy & Environment",
+   "shows": 18,
+   "total_nsf": 4966498,
+   "median_nsf": 130585,
+   "total_attendees": 229096,
+   "median_attendees": 14231,
+   "total_exhibitors": 12109,
+   "median_exhibitors": 538,
+   "top_shows": [
+    {
+     "show": "The Utility Expo",
+     "city": "Louisville",
+     "state": "KY",
+     "nsf": 1591717,
+     "attendees": 22621,
+     "exhibitors": 1084,
+     "organizer": "Association of Equipment Manufacturers",
+     "date": "October 7-9, 2025"
+    },
+    {
+     "show": "ICSC Las Vegas",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 610000,
+     "attendees": 24520,
+     "exhibitors": 803,
+     "organizer": "International Council of Shopping Centers - ICSC",
+     "date": "May 18-20, 2025"
+    },
+    {
+     "show": "MAGIC, PROJECT SOURCING at MAGIC Las Vegas",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 483161,
+     "attendees": 24553,
+     "exhibitors": 1260,
+     "organizer": "Informa Markets",
+     "date": "February 10-12, 2025"
+    },
+    {
+     "show": "MAGIC, PROJECT and SOURCING by Informa Las Vegas August 2025",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 418260,
+     "attendees": 22559,
+     "exhibitors": 1474,
+     "organizer": "Informa Markets",
+     "date": "August 18-20, 2025"
+    },
+    {
+     "show": "WEFTEC",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 329190,
+     "attendees": 23793,
+     "exhibitors": 1146,
+     "organizer": "Water Environment Federation",
+     "date": "September 27-October 1, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 93.6,
+    "budget": 46.8,
+    "audience": 63.8
+   },
+   "score": 69.8
+  },
+  {
+   "category": "Tourism & Travel",
+   "group": "Tourism, Hospitality & Events",
+   "shows": 6,
+   "total_nsf": 1025688,
+   "median_nsf": 154387,
+   "total_attendees": 95798,
+   "median_attendees": 17630,
+   "total_exhibitors": 6864,
+   "median_exhibitors": 600,
+   "top_shows": [
+    {
+     "show": "IMEX America",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 220850,
+     "attendees": 17633,
+     "exhibitors": 3764,
+     "organizer": "IMEX America Ltd.",
+     "date": "October 7-9, 2025"
+    },
+    {
+     "show": "Los Angeles Travel & Adventure Show",
+     "city": "Los Angeles",
+     "state": "CA",
+     "nsf": 218100,
+     "attendees": 20123,
+     "exhibitors": 550,
+     "organizer": "Unicomm, LLC",
+     "date": "February 22-23, 2025"
+    },
+    {
+     "show": "U.S. Travel's IPW",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 154874,
+     "attendees": 5270,
+     "exhibitors": 950,
+     "organizer": "U.S. Travel Association",
+     "date": "June 14-18, 2025"
+    },
+    {
+     "show": "Chicago Travel & Adventure Show",
+     "city": "Rosemont",
+     "state": "IL",
+     "nsf": 153900,
+     "attendees": 17627,
+     "exhibitors": 500,
+     "organizer": "Unicomm, LLC",
+     "date": "February 1-2, 2025"
+    },
+    {
+     "show": "New York Travel & Adventure Show",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 147984,
+     "attendees": 23453,
+     "exhibitors": 650,
+     "organizer": "Unicomm, LLC",
+     "date": "January 25-26, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 74.5,
+    "budget": 59.6,
+    "audience": 72.3
+   },
+   "score": 68.7
+  },
+  {
+   "category": "Building & Construction",
+   "group": "Construction & Infrastructure",
+   "shows": 19,
+   "total_nsf": 4774697,
+   "median_nsf": 160800,
+   "total_attendees": 356639,
+   "median_attendees": 9640,
+   "total_exhibitors": 11844,
+   "median_exhibitors": 385,
+   "top_shows": [
+    {
+     "show": "World of Concrete",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 767303,
+     "attendees": 57908,
+     "exhibitors": 1522,
+     "organizer": "Informa Markets",
+     "date": "January 21-23, 2025"
+    },
+    {
+     "show": "NAHB International Builders' Show\u00ae",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 728676,
+     "attendees": 93782,
+     "exhibitors": 1831,
+     "organizer": "National Association of Home Builders (NAHB)",
+     "date": "February 25-27, 2025"
+    },
+    {
+     "show": "AHR Expo",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 516060,
+     "attendees": 51063,
+     "exhibitors": 1878,
+     "organizer": "International Exposition Company (IEC)",
+     "date": "February 10-12, 2025"
+    },
+    {
+     "show": "Coverings",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 437860,
+     "attendees": 23718,
+     "exhibitors": 984,
+     "organizer": "International Tile Exposition, LLC / Taffy Event Strategies",
+     "date": "April 29-May 2, 2025"
+    },
+    {
+     "show": "Oregon Logging Conference - Logging, Construction, Trucking & Heavy Equipment Expo",
+     "city": "Eugene",
+     "state": "OR",
+     "nsf": 429500,
+     "attendees": 18000,
+     "exhibitors": 350,
+     "organizer": "Oregon Logging Conference (OLC)",
+     "date": "February 20-22, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 95.7,
+    "budget": 61.7,
+    "audience": 34.0
+   },
+   "score": 68.4
+  },
+  {
+   "category": "Food & Beverage",
+   "group": "Retail, Consumer & Commerce",
+   "shows": 17,
+   "total_nsf": 3671841,
+   "median_nsf": 169300,
+   "total_attendees": 284890,
+   "median_attendees": 8180,
+   "total_exhibitors": 16552,
+   "median_exhibitors": 613,
+   "top_shows": [
+    {
+     "show": "National Restaurant Association Restaurant, Hotel-Motel Show",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 717931,
+     "attendees": 52798,
+     "exhibitors": 2310,
+     "organizer": "Informa Connect",
+     "date": "May 17-20, 2025"
+    },
+    {
+     "show": "Natural Products Expo West",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 509598,
+     "attendees": 54769,
+     "exhibitors": 3195,
+     "organizer": "Informa Markets",
+     "date": "March 4-7, 2025"
+    },
+    {
+     "show": "International Baking Industry Expo - IBIE",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 451100,
+     "attendees": null,
+     "exhibitors": 1000,
+     "organizer": "Smith Bucklin",
+     "date": "September 13-17, 2025"
+    },
+    {
+     "show": "Summer Fancy Food Show",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 340326,
+     "attendees": 13000,
+     "exhibitors": 2454,
+     "organizer": "Specialty Food Association (SFA)",
+     "date": "June 29-July 1, 2025"
+    },
+    {
+     "show": "The Global Produce & Floral Show",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 330290,
+     "attendees": 21412,
+     "exhibitors": 1082,
+     "organizer": "International Fresh Produce Association",
+     "date": "October 16-18, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 91.5,
+    "budget": 66.0,
+    "audience": 31.9
+   },
+   "score": 67.7
+  },
+  {
+   "category": "Clean Energy & Climate Tech",
+   "group": "Energy & Environment",
+   "shows": 4,
+   "total_nsf": 1163507,
+   "median_nsf": 271202,
+   "total_attendees": 77907,
+   "median_attendees": 14453,
+   "total_exhibitors": 3736,
+   "median_exhibitors": 973,
+   "top_shows": [
+    {
+     "show": "RE+ 25",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 371403,
+     "attendees": 37000,
+     "exhibitors": 1300,
+     "organizer": "RE+ Events",
+     "date": "September 8-11, 2025"
+    },
+    {
+     "show": "WasteExpo",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 278607,
+     "attendees": 12247,
+     "exhibitors": 647,
+     "organizer": "Informa Markets",
+     "date": "May 5-8, 2025"
+    },
+    {
+     "show": "The Battery Show and Electric & Hybrid Vehicle Technology Expo",
+     "city": "Detroit",
+     "state": "MI",
+     "nsf": 263797,
+     "attendees": 16660,
+     "exhibitors": 1309,
+     "organizer": "Informa Markets",
+     "date": "October 6-9, 2025"
+    },
+    {
+     "show": "ACT Expo",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 249700,
+     "attendees": 12000,
+     "exhibitors": 480,
+     "organizer": "TRC Companies",
+     "date": "April 28-May 1, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 53.2,
+    "budget": 83.0,
+    "audience": 66.0
+   },
+   "score": 66.8
+  },
+  {
+   "category": "Video & Broadcasting",
+   "group": "Technology",
+   "shows": 2,
+   "total_nsf": 672062,
+   "median_nsf": 336031,
+   "total_attendees": 65575,
+   "median_attendees": 32787,
+   "total_exhibitors": 1406,
+   "median_exhibitors": 703,
+   "top_shows": [
+    {
+     "show": "2025 NAB Show",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 627562,
+     "attendees": 54007,
+     "exhibitors": 1146,
+     "organizer": "National Association of Broadcasters - NAB",
+     "date": "April 5-9, 2025"
+    },
+    {
+     "show": "2025 NAB Show New York",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 44500,
+     "attendees": 11568,
+     "exhibitors": 260,
+     "organizer": "National Association of Broadcasters - NAB",
+     "date": "October 22-23, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 87.2,
+    "audience": 93.6
+   },
+   "score": 64.1
+  },
+  {
+   "category": "Printing & Packaging",
+   "group": "Manufacturing & Industrial",
+   "shows": 2,
+   "total_nsf": 1136822,
+   "median_nsf": 568411,
+   "total_attendees": 36922,
+   "median_attendees": 18461,
+   "total_exhibitors": 2839,
+   "median_exhibitors": 1419,
+   "top_shows": [
+    {
+     "show": "PACK EXPO Las Vegas",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 1011822,
+     "attendees": 30214,
+     "exhibitors": 2335,
+     "organizer": "PMMI, The Association for Packaging and Processing Technologies",
+     "date": "September 29-October 1, 2025"
+    },
+    {
+     "show": "PACK EXPO Southeast",
+     "city": "Atlanta",
+     "state": "GA",
+     "nsf": 125000,
+     "attendees": 6708,
+     "exhibitors": 504,
+     "organizer": "PMMI, The Association for Packaging and Processing Technologies",
+     "date": "March 10-12, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 95.7,
+    "audience": 78.7
+   },
+   "score": 63.4
+  },
+  {
+   "category": "Life Sciences",
+   "group": "Healthcare & Life Sciences",
+   "shows": 5,
+   "total_nsf": 707077,
+   "median_nsf": 147900,
+   "total_attendees": 74065,
+   "median_attendees": 15326,
+   "total_exhibitors": 2093,
+   "median_exhibitors": 435,
+   "top_shows": [
+    {
+     "show": "American Physical Society - APS March Meeting",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 225000,
+     "attendees": 15326,
+     "exhibitors": 211,
+     "organizer": "American Institute of Physics",
+     "date": "March 16-21, 2025"
+    },
+    {
+     "show": "Unified Wine & Grape Symposium",
+     "city": "Sacramento",
+     "state": "CA",
+     "nsf": 154168,
+     "attendees": 10000,
+     "exhibitors": 635,
+     "organizer": "California Association of Winegrape Growers (CAWG) & American Society for Enology and Viticulture (ASEV)",
+     "date": "January 28-30, 2025"
+    },
+    {
+     "show": "American Association for Cancer Research Annual Meeting 2025",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 147900,
+     "attendees": 22106,
+     "exhibitors": 631,
+     "organizer": "American Association for Cancer Research",
+     "date": "April 25-30, 2025"
+    },
+    {
+     "show": "ASTRO 2025 Annual Meeting",
+     "city": "San Francisco",
+     "state": "CA",
+     "nsf": 101000,
+     "attendees": 5540,
+     "exhibitors": 181,
+     "organizer": "American Society for Radiation Oncology (ASTRO)",
+     "date": "September 28-30, 2025"
+    },
+    {
+     "show": "Neuroscience 2025",
+     "city": "San Diego",
+     "state": "CA",
+     "nsf": 79009,
+     "attendees": 21093,
+     "exhibitors": 435,
+     "organizer": "Society for Neuroscience",
+     "date": "November 15-19, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 63.8,
+    "budget": 55.3,
+    "audience": 68.1
+   },
+   "score": 61.9
+  },
+  {
+   "category": "Healthcare",
+   "group": "Healthcare & Life Sciences",
+   "shows": 22,
+   "total_nsf": 3142516,
+   "median_nsf": 95233,
+   "total_attendees": 270211,
+   "median_attendees": 10694,
+   "total_exhibitors": 8051,
+   "median_exhibitors": 349,
+   "top_shows": [
+    {
+     "show": "ASCO Annual Meeting",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 461584,
+     "attendees": 39800,
+     "exhibitors": 469,
+     "organizer": "American Society of Clinical Oncology",
+     "date": "May 30-June 3, 2025"
+    },
+    {
+     "show": "HIMSS Global Health Conference & Exhibition",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 430480,
+     "attendees": 24337,
+     "exhibitors": 950,
+     "organizer": "Informa",
+     "date": "March 3-6, 2025"
+    },
+    {
+     "show": "67th ASH Annual Meeting and Exposition",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 289300,
+     "attendees": 27102,
+     "exhibitors": 285,
+     "organizer": "American Society of Hematology",
+     "date": "December 6-9, 2025"
+    },
+    {
+     "show": "ADLM 2025 (formerly the AACC Annual Scientific Meeting & Clinical Lab Expo)",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 249665,
+     "attendees": 16189,
+     "exhibitors": 774,
+     "organizer": "Association for Diagnostics & Laboratory Medicine",
+     "date": "July 27-31, 2025"
+    },
+    {
+     "show": "Pri-Med West Annual Conference",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 230000,
+     "attendees": 3370,
+     "exhibitors": 105,
+     "organizer": "DBC Pri-Med LLC",
+     "date": "May 8-10, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 100.0,
+    "budget": 29.8,
+    "audience": 42.6
+   },
+   "score": 61.1
+  },
+  {
+   "category": "Consumer Electronics",
+   "group": "Technology",
+   "shows": 1,
+   "total_nsf": 2500000,
+   "median_nsf": 2500000,
+   "total_attendees": 142465,
+   "median_attendees": 142465,
+   "total_exhibitors": 4500,
+   "median_exhibitors": 4500,
+   "top_shows": [
+    {
+     "show": "CES",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 2500000,
+     "attendees": 142465,
+     "exhibitors": 4500,
+     "organizer": "Consumer Technology Association",
+     "date": "January 7-10, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 100.0,
+    "audience": 100.0
+   },
+   "score": 60.0
+  },
+  {
+   "category": "Medical Devices",
+   "group": "Healthcare & Life Sciences",
+   "shows": 20,
+   "total_nsf": 2671355,
+   "median_nsf": 83316,
+   "total_attendees": 280423,
+   "median_attendees": 12029,
+   "total_exhibitors": 9123,
+   "median_exhibitors": 376,
+   "top_shows": [
+    {
+     "show": "RSNA 2025",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 419600,
+     "attendees": 34308,
+     "exhibitors": 720,
+     "organizer": "Radiological Society of North America (RSNA)",
+     "date": "November 30-December 4, 2025"
+    },
+    {
+     "show": "California Dental Association - CDA Presents",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 376957,
+     "attendees": 22207,
+     "exhibitors": 425,
+     "organizer": "California Dental Association - CDA",
+     "date": "May 15-17, 2025"
+    },
+    {
+     "show": "MD&M West",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 335078,
+     "attendees": 13924,
+     "exhibitors": 1809,
+     "organizer": "Informa Markets",
+     "date": "February 4-6, 2025"
+    },
+    {
+     "show": "AAOS 2025 Annual Meeting",
+     "city": "San Diego",
+     "state": "CA",
+     "nsf": 174003,
+     "attendees": 16200,
+     "exhibitors": 623,
+     "organizer": "American Academy of Orthopaedic Surgeons",
+     "date": "March 10-14, 2025"
+    },
+    {
+     "show": "VMX (Veterinary Meeting & Expo)",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 170600,
+     "attendees": 27572,
+     "exhibitors": 720,
+     "organizer": "North American Veterinary Community (NAVC)",
+     "date": "January 25-29, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 97.9,
+    "budget": 21.3,
+    "audience": 51.1
+   },
+   "score": 59.4
+  },
+  {
+   "category": "Shipping & Maritime",
+   "group": "Transportation & Mobility",
+   "shows": 4,
+   "total_nsf": 728919,
+   "median_nsf": 173250,
+   "total_attendees": 44021,
+   "median_attendees": 12201,
+   "total_exhibitors": 2527,
+   "median_exhibitors": 560,
+   "top_shows": [
+    {
+     "show": "The Water & Wastewater Equipment, Treatment and Transport (WWETT) Show",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 322319,
+     "attendees": 11403,
+     "exhibitors": 541,
+     "organizer": "Informa Markets",
+     "date": "February 17-20, 2025"
+    },
+    {
+     "show": "The International WorkBoat Show",
+     "city": "New Orleans",
+     "state": "LA",
+     "nsf": 217600,
+     "attendees": 14028,
+     "exhibitors": 1099,
+     "organizer": "Diversified",
+     "date": "December 3-5, 2025"
+    },
+    {
+     "show": "Seatrade Cruise Global",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 128900,
+     "attendees": 13000,
+     "exhibitors": 580,
+     "organizer": "Informa Markets",
+     "date": "April 7-10, 2025"
+    },
+    {
+     "show": "Pacific Marine Expo",
+     "city": "Seattle",
+     "state": "WA",
+     "nsf": 60100,
+     "attendees": 5590,
+     "exhibitors": 307,
+     "organizer": "Diversified Communications",
+     "date": "November 20-22, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 53.2,
+    "budget": 70.2,
+    "audience": 53.2
+   },
+   "score": 59.2
+  },
+  {
+   "category": "Logistics & Supply Chain",
+   "group": "Logistics & Supply Chain",
+   "shows": 1,
+   "total_nsf": 659000,
+   "median_nsf": 659000,
+   "total_attendees": 52223,
+   "median_attendees": 52223,
+   "total_exhibitors": 1160,
+   "median_exhibitors": 1160,
+   "top_shows": [
+    {
+     "show": "ProMat\u00ae",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 659000,
+     "attendees": 52223,
+     "exhibitors": 1160,
+     "organizer": "Material Handling Industry of America (MHI)",
+     "date": "March 17-20, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 97.9,
+    "audience": 97.9
+   },
+   "score": 58.7
+  },
+  {
+   "category": "Mental Health & Wellness",
+   "group": "Healthcare & Life Sciences",
+   "shows": 1,
+   "total_nsf": 565520,
+   "median_nsf": 565520,
+   "total_attendees": 43840,
+   "median_attendees": 43840,
+   "total_exhibitors": 1146,
+   "median_exhibitors": 1146,
+   "top_shows": [
+    {
+     "show": "IAAPA Expo",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 565520,
+     "attendees": 43840,
+     "exhibitors": 1146,
+     "organizer": "International Association of Amusement Parks & Attractions - IAAPA",
+     "date": "November 18-21, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 93.6,
+    "audience": 95.7
+   },
+   "score": 56.7
+  },
+  {
+   "category": "Beauty & Cosmetics",
+   "group": "Retail, Consumer & Commerce",
+   "shows": 5,
+   "total_nsf": 567465,
+   "median_nsf": 128000,
+   "total_attendees": 105049,
+   "median_attendees": 12405,
+   "total_exhibitors": 2538,
+   "median_exhibitors": 500,
+   "top_shows": [
+    {
+     "show": "Cosmoprof North America Miami",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 170710,
+     "attendees": 12405,
+     "exhibitors": 900,
+     "organizer": "Informa Markets - USA Beauty LLC.",
+     "date": "January 21-23, 2025"
+    },
+    {
+     "show": "Premiere Orlando",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 168700,
+     "attendees": 52000,
+     "exhibitors": 500,
+     "organizer": "Informa Markets - USA Beauty LLC",
+     "date": "May 31-June 2, 2025"
+    },
+    {
+     "show": "NYSCC Suppliers' Day",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 128000,
+     "attendees": 11548,
+     "exhibitors": 675,
+     "organizer": "New York Society of Cosmetic Chemists (NYSCC)",
+     "date": "June 3-4, 2025"
+    },
+    {
+     "show": "International Cosmetics, Esthetician & Spa Conference New York",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 57258,
+     "attendees": 8519,
+     "exhibitors": 272,
+     "organizer": "Questex",
+     "date": "March 23-25, 2025"
+    },
+    {
+     "show": "International Beauty Show New York",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 42797,
+     "attendees": 20577,
+     "exhibitors": 191,
+     "organizer": "Questex",
+     "date": "March 23-25, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 63.8,
+    "budget": 42.6,
+    "audience": 55.3
+   },
+   "score": 54.3
+  },
+  {
+   "category": "Marketing & Advertising",
+   "group": "Marketing, Media & Communications",
+   "shows": 5,
+   "total_nsf": 667970,
+   "median_nsf": 120000,
+   "total_attendees": 51640,
+   "median_attendees": 13000,
+   "total_exhibitors": 3091,
+   "median_exhibitors": 605,
+   "top_shows": [
+    {
+     "show": "The PPAI Expo",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 268750,
+     "attendees": 16092,
+     "exhibitors": 963,
+     "organizer": "Promotional Products Association International (PPAI)",
+     "date": "January 13-16, 2025"
+    },
+    {
+     "show": "AIA Conference on Architecture & Design 2025",
+     "city": "Boston",
+     "state": "MA",
+     "nsf": 130980,
+     "attendees": 13000,
+     "exhibitors": 605,
+     "organizer": "American Institute of Architects (AIA)",
+     "date": "June 4-7, 2025"
+    },
+    {
+     "show": "Live Design International (LDI)",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 120000,
+     "attendees": 13998,
+     "exhibitors": 321,
+     "organizer": "Questex",
+     "date": "December 3-9, 2025"
+    },
+    {
+     "show": "Diving Equipment and Marketing Association (DEMA) Show",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 109000,
+     "attendees": 6768,
+     "exhibitors": 1073,
+     "organizer": "Diving Equipment and Marketing Association/NTP Events",
+     "date": "November 11-14, 2025"
+    },
+    {
+     "show": "ExhibitorLive!",
+     "city": "San Antonio",
+     "state": "TX",
+     "nsf": 39240,
+     "attendees": 1782,
+     "exhibitors": 129,
+     "organizer": "Exhibitor Group",
+     "date": "March 16-19, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 63.8,
+    "budget": 38.3,
+    "audience": 59.6
+   },
+   "score": 53.8
+  },
+  {
+   "category": "Cybersecurity & Digital Trust",
+   "group": "Technology",
+   "shows": 3,
+   "total_nsf": 275116,
+   "median_nsf": 114685,
+   "total_attendees": 47182,
+   "median_attendees": 23591,
+   "total_exhibitors": 1134,
+   "median_exhibitors": 298,
+   "top_shows": [
+    {
+     "show": "RSAC Conference",
+     "city": "San Francisco",
+     "state": "CA",
+     "nsf": 126131,
+     "attendees": 44000,
+     "exhibitors": 650,
+     "organizer": "RSA Conference LLC",
+     "date": "April 28-May 1, 2025"
+    },
+    {
+     "show": "Air Space Cyber Conference",
+     "city": "Washington",
+     "state": "DC",
+     "nsf": 114685,
+     "attendees": null,
+     "exhibitors": 298,
+     "organizer": "Air & Space Forces Association & NTP Events",
+     "date": "September 22-24, 2025"
+    },
+    {
+     "show": "Identiverse",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 34300,
+     "attendees": 3182,
+     "exhibitors": 186,
+     "organizer": "CyberRisk Alliance",
+     "date": "June 3-6, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 46.8,
+    "budget": 36.2,
+    "audience": 85.1
+   },
+   "score": 52.7
+  },
+  {
+   "category": "Transportation & Mobility",
+   "group": "Transportation & Mobility",
+   "shows": 7,
+   "total_nsf": 1108197,
+   "median_nsf": 129500,
+   "total_attendees": 51527,
+   "median_attendees": 5763,
+   "total_exhibitors": 2599,
+   "median_exhibitors": 370,
+   "top_shows": [
+    {
+     "show": "Work Truck Week\u00ae",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 335078,
+     "attendees": 16413,
+     "exhibitors": 537,
+     "organizer": "NTEA - The Work Truck Association\u2122",
+     "date": "March 4-7, 2025"
+    },
+    {
+     "show": "NATDA Trailer Show",
+     "city": "Nashville",
+     "state": "TN",
+     "nsf": 201700,
+     "attendees": 3981,
+     "exhibitors": 332,
+     "organizer": "Trifecta Collective LLC",
+     "date": "August 26-28, 2025"
+    },
+    {
+     "show": "ATA's Technology & Maintenance Council's (TMC) 2025 Annual Meeting and Transportation Technology Exhibition",
+     "city": "Nashville",
+     "state": "TN",
+     "nsf": 181829,
+     "attendees": 5347,
+     "exhibitors": 370,
+     "organizer": "American Trucking Association",
+     "date": "March 10-13, 2025"
+    },
+    {
+     "show": "Mid-West Truck & Trailer Show",
+     "city": "Peoria",
+     "state": "IL",
+     "nsf": 129500,
+     "attendees": 6180,
+     "exhibitors": 160,
+     "organizer": "Mid-West Truckers Association, Inc.",
+     "date": "February 7-8, 2025"
+    },
+    {
+     "show": "Railway Interchange - RSI, REMSA, RSSI",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 113100,
+     "attendees": null,
+     "exhibitors": 460,
+     "organizer": "Smith Bucklin",
+     "date": "May 20-22, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 80.9,
+    "budget": 44.7,
+    "audience": 17.0
+   },
+   "score": 52.3
+  },
+  {
+   "category": "Hospitality & Tourism",
+   "group": "Tourism, Hospitality & Events",
+   "shows": 1,
+   "total_nsf": 337850,
+   "median_nsf": 337850,
+   "total_attendees": 22319,
+   "median_attendees": 22319,
+   "total_exhibitors": 633,
+   "median_exhibitors": 633,
+   "top_shows": [
+    {
+     "show": "The NAFEM Show",
+     "city": "Atlanta",
+     "state": "GA",
+     "nsf": 337850,
+     "attendees": 22319,
+     "exhibitors": 633,
+     "organizer": "NAFEM/SmithBucklin",
+     "date": "February 26-28, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 89.4,
+    "audience": 83.0
+   },
+   "score": 52.0
+  },
+  {
+   "category": "Information Technology",
+   "group": "Technology",
+   "shows": 4,
+   "total_nsf": 700139,
+   "median_nsf": 134969,
+   "total_attendees": 54598,
+   "median_attendees": 11000,
+   "total_exhibitors": 1567,
+   "median_exhibitors": 335,
+   "top_shows": [
+    {
+     "show": "InfoComm 2025",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 400100,
+     "attendees": 30998,
+     "exhibitors": 817,
+     "organizer": "AVIXA (Audiovisual and Integrated Experience Association)",
+     "date": "June 11-13, 2025"
+    },
+    {
+     "show": "SC25 The International Conference for High Performance Computing, Networking, Storage, and Analysis",
+     "city": "St. Louis",
+     "state": "MO",
+     "nsf": 219939,
+     "attendees": 16000,
+     "exhibitors": 550,
+     "organizer": "ACM/IEEE, Hall-Erickson, Inc.",
+     "date": "November 16-21, 2025"
+    },
+    {
+     "show": "Common Annual Conference and Expo - POWERUp",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 50000,
+     "attendees": 1600,
+     "exhibitors": 80,
+     "organizer": "COMMON A Users Group",
+     "date": "May 19-22, 2025"
+    },
+    {
+     "show": "62nd DAC, The Chips to Systems Conference",
+     "city": "San Francisco",
+     "state": "CA",
+     "nsf": 30100,
+     "attendees": 6000,
+     "exhibitors": 120,
+     "organizer": "ACM/IEEE, Hall-Erickson, Inc.",
+     "date": "June 22-25, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 53.2,
+    "budget": 51.1,
+    "audience": 46.8
+   },
+   "score": 50.9
+  },
+  {
+   "category": "Wellness & Fitness",
+   "group": "Tourism, Hospitality & Events",
+   "shows": 2,
+   "total_nsf": 349962,
+   "median_nsf": 174981,
+   "total_attendees": 20514,
+   "median_attendees": 10257,
+   "total_exhibitors": 1743,
+   "median_exhibitors": 871,
+   "top_shows": [
+    {
+     "show": "SupplySide Global",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 319914,
+     "attendees": 18113,
+     "exhibitors": 1505,
+     "organizer": "Informa Markets",
+     "date": "October 28-30, 2025"
+    },
+    {
+     "show": "SupplySide Connect New Jersey",
+     "city": "Secaucus",
+     "state": "NJ",
+     "nsf": 30048,
+     "attendees": 2401,
+     "exhibitors": 238,
+     "organizer": "Informa Markets",
+     "date": "April 8-9, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 72.3,
+    "audience": 40.4
+   },
+   "score": 45.6
+  },
+  {
+   "category": "Robotics & Automation",
+   "group": "Technology",
+   "shows": 1,
+   "total_nsf": 204352,
+   "median_nsf": 204352,
+   "total_attendees": 17716,
+   "median_attendees": 17716,
+   "total_exhibitors": 565,
+   "median_exhibitors": 565,
+   "top_shows": [
+    {
+     "show": "ISA Sign Expo\u00ae",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 204352,
+     "attendees": 17716,
+     "exhibitors": 565,
+     "organizer": "ISA International Sign Expo",
+     "date": "April 23-25, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 74.5,
+    "audience": 74.5
+   },
+   "score": 44.7
+  },
+  {
+   "category": "Textile & Apparel",
+   "group": "Manufacturing & Industrial",
+   "shows": 13,
+   "total_nsf": 1262153,
+   "median_nsf": 90400,
+   "total_attendees": 43591,
+   "median_attendees": 4038,
+   "total_exhibitors": 5041,
+   "median_exhibitors": 275,
+   "top_shows": [
+    {
+     "show": "COTERIE and MAGIC New York February",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 188800,
+     "attendees": 10354,
+     "exhibitors": 870,
+     "organizer": "Informa Markets",
+     "date": "February 18-20, 2025"
+    },
+    {
+     "show": "COTERIE and MAGIC by Informa New York September 2025",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 177200,
+     "attendees": 10982,
+     "exhibitors": 899,
+     "organizer": "Informa Markets",
+     "date": "September 14-16, 2025"
+    },
+    {
+     "show": "Atlanta Apparel - February",
+     "city": "Atlanta",
+     "state": "GA",
+     "nsf": 107900,
+     "attendees": null,
+     "exhibitors": 269,
+     "organizer": "ANDMORE\u00ae",
+     "date": "February 4-7, 2025"
+    },
+    {
+     "show": "Atlanta Apparel - April",
+     "city": "Atlanta",
+     "state": "GA",
+     "nsf": 100000,
+     "attendees": null,
+     "exhibitors": 255,
+     "organizer": "ANDMORE\u00ae",
+     "date": "April 1-5, 2025"
+    },
+    {
+     "show": "Atlanta Apparel - August",
+     "city": "Atlanta",
+     "state": "GA",
+     "nsf": 94603,
+     "attendees": null,
+     "exhibitors": 275,
+     "organizer": "ANDMORE\u00ae",
+     "date": "August 5-8, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 85.1,
+    "budget": 23.4,
+    "audience": 4.3
+   },
+   "score": 43.3
+  },
+  {
+   "category": "Sports & Recreation",
+   "group": "Tourism, Hospitality & Events",
+   "shows": 2,
+   "total_nsf": 344600,
+   "median_nsf": 172300,
+   "total_attendees": 16141,
+   "median_attendees": 8070,
+   "total_exhibitors": 1014,
+   "median_exhibitors": 507,
+   "top_shows": [
+    {
+     "show": "ICAST",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 212500,
+     "attendees": 12146,
+     "exhibitors": 600,
+     "organizer": "American Sportfishing Association (ASA)",
+     "date": "July 15-18, 2025"
+    },
+    {
+     "show": "2025 ATA Show",
+     "city": "Indianapolis",
+     "state": "IN",
+     "nsf": 132100,
+     "attendees": 3995,
+     "exhibitors": 414,
+     "organizer": "The Archery Trade Association",
+     "date": "January 8-10, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 68.1,
+    "audience": 29.8
+   },
+   "score": 41.5
+  },
+  {
+   "category": "Professional Services",
+   "group": "Business, Finance & Professional Services",
+   "shows": 4,
+   "total_nsf": 433345,
+   "median_nsf": 122400,
+   "total_attendees": 33608,
+   "median_attendees": 7339,
+   "total_exhibitors": 1980,
+   "median_exhibitors": 542,
+   "top_shows": [
+    {
+     "show": "Safety 2025 Professional Development Conference and Exposition",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 142645,
+     "attendees": 9700,
+     "exhibitors": 683,
+     "organizer": "The American Society of Safety Professionals, Hall Erickson, Inc.",
+     "date": "July 22-24, 2025"
+    },
+    {
+     "show": "110th Annual New Jersey League of Municipalities Conference",
+     "city": "Atlantic City",
+     "state": "NJ",
+     "nsf": 137000,
+     "attendees": 17500,
+     "exhibitors": 740,
+     "organizer": "New Jersey League of Municipalities",
+     "date": "November 18-20, 2025"
+    },
+    {
+     "show": "PWX (Public Works Expo)",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 107800,
+     "attendees": 4979,
+     "exhibitors": 401,
+     "organizer": "American Public Works Association (APWA)",
+     "date": "August 17-20, 2025"
+    },
+    {
+     "show": "North American Snow Conference",
+     "city": "Grand Rapids",
+     "state": "MI",
+     "nsf": 45900,
+     "attendees": 1429,
+     "exhibitors": 156,
+     "organizer": "APWA (American Public Works Association)",
+     "date": "April 6-9, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 53.2,
+    "budget": 40.4,
+    "audience": 23.4
+   },
+   "score": 41.3
+  },
+  {
+   "category": "Workplace Safety",
+   "group": "Construction & Infrastructure",
+   "shows": 1,
+   "total_nsf": 225000,
+   "median_nsf": 225000,
+   "total_attendees": 12500,
+   "median_attendees": 12500,
+   "total_exhibitors": 967,
+   "median_exhibitors": 967,
+   "top_shows": [
+    {
+     "show": "National Safety Council Congress & Expo",
+     "city": "Denver",
+     "state": "CO",
+     "nsf": 225000,
+     "attendees": 12500,
+     "exhibitors": 967,
+     "organizer": "National Safety Council",
+     "date": "September 15-17, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 76.6,
+    "audience": 57.4
+   },
+   "score": 41.2
+  },
+  {
+   "category": "Telecommunications",
+   "group": "Technology",
+   "shows": 2,
+   "total_nsf": 262000,
+   "median_nsf": 131000,
+   "total_attendees": 23032,
+   "median_attendees": 11516,
+   "total_exhibitors": 1207,
+   "median_exhibitors": 603,
+   "top_shows": [
+    {
+     "show": "Optical Fiber Communications Conference & Exhibition",
+     "city": "San Francisco",
+     "state": "CA",
+     "nsf": 176900,
+     "attendees": 14548,
+     "exhibitors": 685,
+     "organizer": "Optica, IEEE Photonics Society and IEEE Communications Society",
+     "date": "March 30-April 3, 2025"
+    },
+    {
+     "show": "IMS 2025, IEEE International MTT Symposia (IMS)",
+     "city": "San Francisco",
+     "state": "CA",
+     "nsf": 85100,
+     "attendees": 8484,
+     "exhibitors": 522,
+     "organizer": "IEEE Microwave Theory and Techniques Society (MTT-S)",
+     "date": "June 15-20, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 48.9,
+    "audience": 48.9
+   },
+   "score": 39.5
+  },
+  {
+   "category": "Business Services",
+   "group": "Marketing, Media & Communications",
+   "shows": 2,
+   "total_nsf": 272000,
+   "median_nsf": 136000,
+   "total_attendees": 13760,
+   "median_attendees": 6880,
+   "total_exhibitors": 731,
+   "median_exhibitors": 365,
+   "top_shows": [
+    {
+     "show": "ISSA Show North America",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 200000,
+     "attendees": 10760,
+     "exhibitors": 556,
+     "organizer": "Informa Markets",
+     "date": "November 10-13, 2025"
+    },
+    {
+     "show": "The Anaheim Landscape Expo",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 72000,
+     "attendees": 3000,
+     "exhibitors": 175,
+     "organizer": "Landscape Communications, Inc.",
+     "date": "November 12-13, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 53.2,
+    "audience": 19.1
+   },
+   "score": 33.6
+  },
+  {
+   "category": "Wholesale Trade",
+   "group": "Manufacturing & Industrial",
+   "shows": 4,
+   "total_nsf": 308665,
+   "median_nsf": 91982,
+   "total_attendees": 19743,
+   "median_attendees": 4914,
+   "total_exhibitors": 2301,
+   "median_exhibitors": 602,
+   "top_shows": [
+    {
+     "show": "KeHE Holiday Show",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 94600,
+     "attendees": 4932,
+     "exhibitors": 847,
+     "organizer": "SmithBucklin/KeHE Distributors",
+     "date": "June 11-12, 2025"
+    },
+    {
+     "show": "KeHE Summer Show",
+     "city": "Phoenix",
+     "state": "AZ",
+     "nsf": 93000,
+     "attendees": 4897,
+     "exhibitors": 888,
+     "organizer": "SmithBucklin/KeHE Distributors",
+     "date": "February 4-5, 2025"
+    },
+    {
+     "show": "NFDA International Convention & Expo",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 90965,
+     "attendees": 5964,
+     "exhibitors": 357,
+     "organizer": "National Funeral Directors Association",
+     "date": "October 26-29, 2025"
+    },
+    {
+     "show": "Fastener Fair USA",
+     "city": "Nashville",
+     "state": "TN",
+     "nsf": 30100,
+     "attendees": 3950,
+     "exhibitors": 209,
+     "organizer": "RX Global",
+     "date": "May 28-29, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 53.2,
+    "budget": 25.5,
+    "audience": 12.8
+   },
+   "score": 33.4
+  },
+  {
+   "category": "Real Estate & Property",
+   "group": "Construction & Infrastructure",
+   "shows": 2,
+   "total_nsf": 228120,
+   "median_nsf": 114060,
+   "total_attendees": 15062,
+   "median_attendees": 7531,
+   "total_exhibitors": 971,
+   "median_exhibitors": 485,
+   "top_shows": [
+    {
+     "show": "Apartmentalize",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 175000,
+     "attendees": 11536,
+     "exhibitors": 700,
+     "organizer": "National Apartment Association (NAA)",
+     "date": "June 11-13, 2025"
+    },
+    {
+     "show": "Inside Self-Storage World Expo (ISS World Expo)",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 53120,
+     "attendees": 3526,
+     "exhibitors": 271,
+     "organizer": "Informa Markets",
+     "date": "April 22-25, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 34.0,
+    "audience": 27.7
+   },
+   "score": 29.0
+  },
+  {
+   "category": "Event Planning & Venues",
+   "group": "Tourism, Hospitality & Events",
+   "shows": 5,
+   "total_nsf": 513067,
+   "median_nsf": 39800,
+   "total_attendees": 19182,
+   "median_attendees": 2029,
+   "total_exhibitors": 1419,
+   "median_exhibitors": 173,
+   "top_shows": [
+    {
+     "show": "The ARA Show",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 366867,
+     "attendees": 10664,
+     "exhibitors": 620,
+     "organizer": "American Rental Association",
+     "date": "January 29-February 1, 2025"
+    },
+    {
+     "show": "Connect Summer Marketplace",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 42500,
+     "attendees": 3094,
+     "exhibitors": 125,
+     "organizer": "Informa Connect",
+     "date": "August 25-27, 2025"
+    },
+    {
+     "show": "Expo! Expo!",
+     "city": "Houston",
+     "state": "TX",
+     "nsf": 39800,
+     "attendees": 1808,
+     "exhibitors": 352,
+     "organizer": "International Association of Exhibitions and Events",
+     "date": "December 8-10, 2025"
+    },
+    {
+     "show": "VRMA Annual Conference",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 32000,
+     "attendees": 2029,
+     "exhibitors": 173,
+     "organizer": "Vacation Rental Management Association (VRMA) / Smithbucklin",
+     "date": "October 12-15, 2025"
+    },
+    {
+     "show": "VenueConnect 2025",
+     "city": "New Orleans",
+     "state": "LA",
+     "nsf": 31900,
+     "attendees": 1587,
+     "exhibitors": 149,
+     "organizer": "International Association of Venue Managers - IAVM",
+     "date": "July 28-31, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 63.8,
+    "budget": 8.5,
+    "audience": 0.0
+   },
+   "score": 28.5
+  },
+  {
+   "category": "Aerospace & Aviation",
+   "group": "Transportation & Mobility",
+   "shows": 2,
+   "total_nsf": 222125,
+   "median_nsf": 111062,
+   "total_attendees": 14880,
+   "median_attendees": 7440,
+   "total_exhibitors": 936,
+   "median_exhibitors": 468,
+   "top_shows": [
+    {
+     "show": "APEX EXPO",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 134125,
+     "attendees": 8792,
+     "exhibitors": 402,
+     "organizer": "Global Electronics Association",
+     "date": "March 18-20, 2025"
+    },
+    {
+     "show": "Xponential",
+     "city": "Houston",
+     "state": "TX",
+     "nsf": 88000,
+     "attendees": 6088,
+     "exhibitors": 534,
+     "organizer": "Messe D\u00fcsseldorf North America and Association for Uncrewed Vehicle Systems International",
+     "date": "May 19-22, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 31.9,
+    "audience": 25.5
+   },
+   "score": 27.7
+  },
+  {
+   "category": "Luxury Goods",
+   "group": "Retail, Consumer & Commerce",
+   "shows": 3,
+   "total_nsf": 256699,
+   "median_nsf": 68007,
+   "total_attendees": 13665,
+   "median_attendees": 4777,
+   "total_exhibitors": 1036,
+   "median_exhibitors": 290,
+   "top_shows": [
+    {
+     "show": "Jewelers International Showcase (JIS) Spring",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 120700,
+     "attendees": 5393,
+     "exhibitors": 575,
+     "organizer": "Reed Exhibitions, a division of RELX Inc. (RX)",
+     "date": "October 10-13, 2025"
+    },
+    {
+     "show": "Jewelers International Showcase (JIS) Fall",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 68007,
+     "attendees": 3495,
+     "exhibitors": 290,
+     "organizer": "Reed Exhibitions, a division of RELX Inc. (RX)",
+     "date": "March 9-11, 2025"
+    },
+    {
+     "show": "Luxury",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 67992,
+     "attendees": 4777,
+     "exhibitors": 171,
+     "organizer": "RX Global",
+     "date": "June 4-9, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 46.8,
+    "budget": 12.8,
+    "audience": 10.6
+   },
+   "score": 25.8
+  },
+  {
+   "category": "Education Technology",
+   "group": "Education & Workforce",
+   "shows": 2,
+   "total_nsf": 139880,
+   "median_nsf": 69940,
+   "total_attendees": 19324,
+   "median_attendees": 9662,
+   "total_exhibitors": 812,
+   "median_exhibitors": 406,
+   "top_shows": [
+    {
+     "show": "2025 ALA Annual Conference & Exhibition",
+     "city": "Philadelphia",
+     "state": "PA",
+     "nsf": 87700,
+     "attendees": 14250,
+     "exhibitors": 593,
+     "organizer": "American Library Association, Hall-Erickson, Inc.",
+     "date": "June 26-30, 2025"
+    },
+    {
+     "show": "2025 NAEYC Annual Conference",
+     "city": "Orlando",
+     "state": "FL",
+     "nsf": 52180,
+     "attendees": 5074,
+     "exhibitors": 219,
+     "organizer": "NAEYC - A. Fassano & Company",
+     "date": "November 19-21, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 14.9,
+    "audience": 36.2
+   },
+   "score": 24.5
+  },
+  {
+   "category": "Industrial Manufacturing",
+   "group": "Manufacturing & Industrial",
+   "shows": 3,
+   "total_nsf": 206140,
+   "median_nsf": 61540,
+   "total_attendees": 10430,
+   "median_attendees": 4400,
+   "total_exhibitors": 782,
+   "median_exhibitors": 280,
+   "top_shows": [
+    {
+     "show": "Manufacturing Technology Series WEST",
+     "city": "Anaheim",
+     "state": "CA",
+     "nsf": 100000,
+     "attendees": 5000,
+     "exhibitors": 336,
+     "organizer": "Society of Manufacturing Engineers - SME",
+     "date": "October 7-9, 2025"
+    },
+    {
+     "show": "Valve World Expo Americas Expo & Conference",
+     "city": "Houston",
+     "state": "TX",
+     "nsf": 61540,
+     "attendees": 4400,
+     "exhibitors": 280,
+     "organizer": "Messe Dusseldorf + KCI Corporation",
+     "date": "June 4-5, 2025"
+    },
+    {
+     "show": "2025 MPT Expo",
+     "city": "Detroit",
+     "state": "MI",
+     "nsf": 44600,
+     "attendees": 1030,
+     "exhibitors": 166,
+     "organizer": "Motion + Power Manufacturers Alliance (MPMA)/NTP Events",
+     "date": "October 21-23, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 46.8,
+    "budget": 10.6,
+    "audience": 6.4
+   },
+   "score": 24.0
+  },
+  {
+   "category": "Pharma & Pharmaceuticals",
+   "group": "Healthcare & Life Sciences",
+   "shows": 2,
+   "total_nsf": 188211,
+   "median_nsf": 94105,
+   "total_attendees": 9384,
+   "median_attendees": 4692,
+   "total_exhibitors": 885,
+   "median_exhibitors": 442,
+   "top_shows": [
+    {
+     "show": "Interphex",
+     "city": "New York",
+     "state": "NY",
+     "nsf": 138076,
+     "attendees": 5684,
+     "exhibitors": 515,
+     "organizer": "RX Global",
+     "date": "April 1-3, 2025"
+    },
+    {
+     "show": "CPhI Americas",
+     "city": "Philadelphia",
+     "state": "PA",
+     "nsf": 50135,
+     "attendees": 3700,
+     "exhibitors": 370,
+     "organizer": "Informa Markets",
+     "date": "May 20-22, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 25.5,
+    "budget": 27.7,
+    "audience": 8.5
+   },
+   "score": 22.0
+  },
+  {
+   "category": "Startups & Venture Capital",
+   "group": "Startups & Innovation",
+   "shows": 1,
+   "total_nsf": 34500,
+   "median_nsf": 34500,
+   "total_attendees": 20000,
+   "median_attendees": 20000,
+   "total_exhibitors": 330,
+   "median_exhibitors": 330,
+   "top_shows": [
+    {
+     "show": "eMerge Americas",
+     "city": "Miami",
+     "state": "FL",
+     "nsf": 34500,
+     "attendees": 20000,
+     "exhibitors": 330,
+     "organizer": "eMerge Americas",
+     "date": "March 27-28, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 2.1,
+    "audience": 80.9
+   },
+   "score": 21.0
+  },
+  {
+   "category": "Insurance",
+   "group": "Business, Finance & Professional Services",
+   "shows": 1,
+   "total_nsf": 79480,
+   "median_nsf": 79480,
+   "total_attendees": 10804,
+   "median_attendees": 10804,
+   "total_exhibitors": 289,
+   "median_exhibitors": 289,
+   "top_shows": [
+    {
+     "show": "Riskworld 2025",
+     "city": "Chicago",
+     "state": "IL",
+     "nsf": 79480,
+     "attendees": 10804,
+     "exhibitors": 289,
+     "organizer": "Risk and Insurance Management Society, Inc. (the risk management society)",
+     "date": "May 4-7, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 19.1,
+    "audience": 44.7
+   },
+   "score": 17.9
+  },
+  {
+   "category": "Legal Services",
+   "group": "Business, Finance & Professional Services",
+   "shows": 1,
+   "total_nsf": 38750,
+   "median_nsf": 38750,
+   "total_attendees": 9800,
+   "median_attendees": 9800,
+   "total_exhibitors": 193,
+   "median_exhibitors": 193,
+   "top_shows": [
+    {
+     "show": "2025 INTA Annual Meeting",
+     "city": "San Diego",
+     "state": "CA",
+     "nsf": 38750,
+     "attendees": 9800,
+     "exhibitors": 193,
+     "organizer": "International Trademark Association, Hall Erickson, Inc.",
+     "date": "May 17-21, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 6.4,
+    "audience": 38.3
+   },
+   "score": 11.8
+  },
+  {
+   "category": "Biotechnology",
+   "group": "Healthcare & Life Sciences",
+   "shows": 1,
+   "total_nsf": 79000,
+   "median_nsf": 79000,
+   "total_attendees": 6933,
+   "median_attendees": 6933,
+   "total_exhibitors": 461,
+   "median_exhibitors": 461,
+   "top_shows": [
+    {
+     "show": "Pittcon 2025",
+     "city": "Boston",
+     "state": "MA",
+     "nsf": 79000,
+     "attendees": 6933,
+     "exhibitors": 461,
+     "organizer": "Pittsburgh Conference on Analytical Chemistry & Applied Spectroscopy",
+     "date": "March 1-5, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 17.0,
+    "audience": 21.3
+   },
+   "score": 11.3
+  },
+  {
+   "category": "Wine & Spirits",
+   "group": "Retail, Consumer & Commerce",
+   "shows": 1,
+   "total_nsf": 35200,
+   "median_nsf": 35200,
+   "total_attendees": 5700,
+   "median_attendees": 5700,
+   "total_exhibitors": 278,
+   "median_exhibitors": 278,
+   "top_shows": [
+    {
+     "show": "Bar Convent Brooklyn",
+     "city": "Brooklyn",
+     "state": "NY",
+     "nsf": 35200,
+     "attendees": 5700,
+     "exhibitors": 278,
+     "organizer": "RX Global",
+     "date": "June 10-11, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 4.3,
+    "audience": 14.9
+   },
+   "score": 5.2
+  },
+  {
+   "category": "Banking & Financial Services",
+   "group": "Business, Finance & Professional Services",
+   "shows": 1,
+   "total_nsf": 34247,
+   "median_nsf": 34247,
+   "total_attendees": 2202,
+   "median_attendees": 2202,
+   "total_exhibitors": 135,
+   "median_exhibitors": 135,
+   "top_shows": [
+    {
+     "show": "Transact",
+     "city": "Las Vegas",
+     "state": "NV",
+     "nsf": 34247,
+     "attendees": 2202,
+     "exhibitors": 135,
+     "organizer": "Trifecta Collective LLC",
+     "date": "April 2-4, 2025"
+    }
+   ],
+   "score_parts": {
+    "volume": 0.0,
+    "budget": 0.0,
+    "audience": 2.1
+   },
+   "score": 0.5
+  },
+  {
+   "category": "AI & Machine Learning",
+   "group": "Technology",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Data & Analytics",
+   "group": "Technology",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Software & SaaS",
+   "group": "Technology",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Chemical Processing",
+   "group": "Manufacturing & Industrial",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Manufacturing",
+   "group": "Manufacturing & Industrial",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Mining & Metals",
+   "group": "Energy & Environment",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Investment & Private Equity",
+   "group": "Business, Finance & Professional Services",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Tax & Accounting",
+   "group": "Business, Finance & Professional Services",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Venture Capital & Private Equity",
+   "group": "Business, Finance & Professional Services",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Human Resources & Recruiting",
+   "group": "Education & Workforce",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  },
+  {
+   "category": "Women in Business & Leadership",
+   "group": "Education & Workforce",
+   "shows": 0,
+   "total_nsf": 0,
+   "median_nsf": 0,
+   "total_attendees": 0,
+   "median_attendees": 0,
+   "total_exhibitors": 0,
+   "median_exhibitors": 0,
+   "top_shows": [],
+   "score": null,
+   "score_parts": null
+  }
+ ],
+ "groups": [
+  {
+   "group": "Agriculture & Food Systems",
+   "shows": 16,
+   "total_nsf": 12902908,
+   "total_attendees": 687412
+  },
+  {
+   "group": "Retail, Consumer & Commerce",
+   "shows": 42,
+   "total_nsf": 8606983,
+   "total_attendees": 569445
+  },
+  {
+   "group": "Healthcare & Life Sciences",
+   "shows": 51,
+   "total_nsf": 7353679,
+   "total_attendees": 684856
+  },
+  {
+   "group": "Energy & Environment",
+   "shows": 22,
+   "total_nsf": 6130005,
+   "total_attendees": 307003
+  },
+  {
+   "group": "Construction & Infrastructure",
+   "shows": 22,
+   "total_nsf": 5227817,
+   "total_attendees": 384201
+  },
+  {
+   "group": "Transportation & Mobility",
+   "shows": 19,
+   "total_nsf": 4725097,
+   "total_attendees": 428014
+  },
+  {
+   "group": "Technology",
+   "shows": 13,
+   "total_nsf": 4613669,
+   "total_attendees": 350568
+  },
+  {
+   "group": "Security & Defense",
+   "shows": 13,
+   "total_nsf": 3194617,
+   "total_attendees": 243710
+  },
+  {
+   "group": "Manufacturing & Industrial",
+   "shows": 22,
+   "total_nsf": 2913780,
+   "total_attendees": 110686
+  },
+  {
+   "group": "Tourism, Hospitality & Events",
+   "shows": 16,
+   "total_nsf": 2571167,
+   "total_attendees": 173954
+  },
+  {
+   "group": "Marketing, Media & Communications",
+   "shows": 12,
+   "total_nsf": 2253014,
+   "total_attendees": 220635
+  },
+  {
+   "group": "Logistics & Supply Chain",
+   "shows": 1,
+   "total_nsf": 659000,
+   "total_attendees": 52223
+  },
+  {
+   "group": "Business, Finance & Professional Services",
+   "shows": 7,
+   "total_nsf": 585822,
+   "total_attendees": 56414
+  },
+  {
+   "group": "Education & Workforce",
+   "shows": 2,
+   "total_nsf": 139880,
+   "total_attendees": 19324
+  },
+  {
+   "group": "Startups & Innovation",
+   "shows": 1,
+   "total_nsf": 34500,
+   "total_attendees": 20000
+  }
+ ],
+ "cities": [
+  {
+   "metro": "Las Vegas, NV",
+   "shows": 53,
+   "total_nsf": 17145939,
+   "total_attendees": 1214331
+  },
+  {
+   "metro": "Chicago, IL",
+   "shows": 17,
+   "total_nsf": 4016144,
+   "total_attendees": 336941
+  },
+  {
+   "metro": "Orlando, FL",
+   "shows": 17,
+   "total_nsf": 4490653,
+   "total_attendees": 382364
+  },
+  {
+   "metro": "Atlanta, GA",
+   "shows": 14,
+   "total_nsf": 2278601,
+   "total_attendees": 147601
+  },
+  {
+   "metro": "Anaheim, CA",
+   "shows": 14,
+   "total_nsf": 3114825,
+   "total_attendees": 239606
+  },
+  {
+   "metro": "New York, NY",
+   "shows": 14,
+   "total_nsf": 1799131,
+   "total_attendees": 194233
+  },
+  {
+   "metro": "Indianapolis, IN",
+   "shows": 8,
+   "total_nsf": 1984717,
+   "total_attendees": 117911
+  },
+  {
+   "metro": "New Orleans, LA",
+   "shows": 8,
+   "total_nsf": 1269733,
+   "total_attendees": 72669
+  },
+  {
+   "metro": "Denver, CO",
+   "shows": 8,
+   "total_nsf": 836060,
+   "total_attendees": 58799
+  },
+  {
+   "metro": "Houston, TX",
+   "shows": 7,
+   "total_nsf": 610699,
+   "total_attendees": 67419
+  },
+  {
+   "metro": "San Francisco, CA",
+   "shows": 7,
+   "total_nsf": 642697,
+   "total_attendees": 99520
+  },
+  {
+   "metro": "San Diego, CA",
+   "shows": 7,
+   "total_nsf": 625285,
+   "total_attendees": 75907
+  },
+  {
+   "metro": "Dallas, TX",
+   "shows": 6,
+   "total_nsf": 794006,
+   "total_attendees": 46851
+  },
+  {
+   "metro": "Boston, MA",
+   "shows": 6,
+   "total_nsf": 679521,
+   "total_attendees": 71471
+  },
+  {
+   "metro": "San Antonio, TX",
+   "shows": 6,
+   "total_nsf": 725855,
+   "total_attendees": 74212
+  },
+  {
+   "metro": "Miami, FL",
+   "shows": 6,
+   "total_nsf": 565317,
+   "total_attendees": 57387
+  },
+  {
+   "metro": "Louisville, KY",
+   "shows": 4,
+   "total_nsf": 3687913,
+   "total_attendees": 225284
+  },
+  {
+   "metro": "Washington, DC",
+   "shows": 4,
+   "total_nsf": 760171,
+   "total_attendees": 64466
+  },
+  {
+   "metro": "Nashville, TN",
+   "shows": 4,
+   "total_nsf": 494829,
+   "total_attendees": 17112
+  },
+  {
+   "metro": "Rosemont, IL",
+   "shows": 3,
+   "total_nsf": 314900,
+   "total_attendees": 27088
+  },
+  {
+   "metro": "Atlantic City, NJ",
+   "shows": 2,
+   "total_nsf": 439600,
+   "total_attendees": 27437
+  },
+  {
+   "metro": "Detroit, MI",
+   "shows": 2,
+   "total_nsf": 308397,
+   "total_attendees": 17690
+  },
+  {
+   "metro": "St. Louis, MO",
+   "shows": 2,
+   "total_nsf": 380739,
+   "total_attendees": 27510
+  },
+  {
+   "metro": "Los Angeles, CA",
+   "shows": 2,
+   "total_nsf": 260000,
+   "total_attendees": 24900
+  },
+  {
+   "metro": "High Point, NC",
+   "shows": 2,
+   "total_nsf": 360712,
+   "total_attendees": 0
+  },
+  {
+   "metro": "Phoenix, AZ",
+   "shows": 2,
+   "total_nsf": 132001,
+   "total_attendees": 8075
+  },
+  {
+   "metro": "Philadelphia, PA",
+   "shows": 2,
+   "total_nsf": 137835,
+   "total_attendees": 17950
+  },
+  {
+   "metro": "Portland, OR",
+   "shows": 2,
+   "total_nsf": 97150,
+   "total_attendees": 4823
+  },
+  {
+   "metro": "Decatur, IL",
+   "shows": 1,
+   "total_nsf": 2998771,
+   "total_attendees": 161000
+  },
+  {
+   "metro": "Tulare, CA",
+   "shows": 1,
+   "total_nsf": 2600000,
+   "total_attendees": 100000
+  },
+  {
+   "metro": "Grand Island, NE",
+   "shows": 1,
+   "total_nsf": 2232694,
+   "total_attendees": 25737
+  },
+  {
+   "metro": "Mitchell, SD",
+   "shows": 1,
+   "total_nsf": 1255900,
+   "total_attendees": 25400
+  },
+  {
+   "metro": "Morgan, MN",
+   "shows": 1,
+   "total_nsf": 1169450,
+   "total_attendees": 26000
+  },
+  {
+   "metro": "Eugene, OR",
+   "shows": 1,
+   "total_nsf": 429500,
+   "total_attendees": 18000
+  },
+  {
+   "metro": "Madison, WI",
+   "shows": 1,
+   "total_nsf": 206100,
+   "total_attendees": 51525
+  },
+  {
+   "metro": "Topeka, KS",
+   "shows": 1,
+   "total_nsf": 200264,
+   "total_attendees": 13563
+  },
+  {
+   "metro": "Ft. Wayne, IN",
+   "shows": 1,
+   "total_nsf": 187000,
+   "total_attendees": 28563
+  },
+  {
+   "metro": "Columbus, OH",
+   "shows": 1,
+   "total_nsf": 182877,
+   "total_attendees": 10000
+  },
+  {
+   "metro": "Sacramento, CA",
+   "shows": 1,
+   "total_nsf": 154168,
+   "total_attendees": 10000
+  },
+  {
+   "metro": "Tampa, FL",
+   "shows": 1,
+   "total_nsf": 148000,
+   "total_attendees": 19861
+  },
+  {
+   "metro": "Gifford, IL",
+   "shows": 1,
+   "total_nsf": 132500,
+   "total_attendees": 10000
+  },
+  {
+   "metro": "Peoria, IL",
+   "shows": 1,
+   "total_nsf": 129500,
+   "total_attendees": 6180
+  },
+  {
+   "metro": "Ft. Lauderdale, FL",
+   "shows": 1,
+   "total_nsf": 109483,
+   "total_attendees": 7300
+  },
+  {
+   "metro": "Myrtle Beach, SC",
+   "shows": 1,
+   "total_nsf": 83700,
+   "total_attendees": 2455
+  },
+  {
+   "metro": "Minneapolis, MN",
+   "shows": 1,
+   "total_nsf": 79900,
+   "total_attendees": 4389
+  },
+  {
+   "metro": "Gatlinburg, TN",
+   "shows": 1,
+   "total_nsf": 72580,
+   "total_attendees": 4362
+  },
+  {
+   "metro": "Huntsville, AL",
+   "shows": 1,
+   "total_nsf": 64240,
+   "total_attendees": 6568
+  },
+  {
+   "metro": "Providence, RI",
+   "shows": 1,
+   "total_nsf": 63650,
+   "total_attendees": 8373
+  },
+  {
+   "metro": "Baltimore, MD",
+   "shows": 1,
+   "total_nsf": 62000,
+   "total_attendees": 5041
+  },
+  {
+   "metro": "Seattle, WA",
+   "shows": 1,
+   "total_nsf": 60100,
+   "total_attendees": 5590
+  },
+  {
+   "metro": "Owatonna, MN",
+   "shows": 1,
+   "total_nsf": 55211,
+   "total_attendees": 13039
+  },
+  {
+   "metro": "Oaks, PA",
+   "shows": 1,
+   "total_nsf": 52500,
+   "total_attendees": 2949
+  },
+  {
+   "metro": "Knoxville, TN",
+   "shows": 1,
+   "total_nsf": 49972,
+   "total_attendees": 1674
+  },
+  {
+   "metro": "Grand Rapids, MI",
+   "shows": 1,
+   "total_nsf": 45900,
+   "total_attendees": 1429
+  },
+  {
+   "metro": "Salt Lake City, UT",
+   "shows": 1,
+   "total_nsf": 37400,
+   "total_attendees": 10895
+  },
+  {
+   "metro": "Brooklyn, NY",
+   "shows": 1,
+   "total_nsf": 35200,
+   "total_attendees": 5700
+  },
+  {
+   "metro": "Secaucus, NJ",
+   "shows": 1,
+   "total_nsf": 30048,
+   "total_attendees": 2401
+  },
+  {
+   "metro": "Ocean City, MD",
+   "shows": 1,
+   "total_nsf": 29900,
+   "total_attendees": 894
+  }
+ ],
+ "states": [
+  {
+   "state": "NV",
+   "shows": 53
+  },
+  {
+   "state": "CA",
+   "shows": 32
+  },
+  {
+   "state": "FL",
+   "shows": 25
+  },
+  {
+   "state": "IL",
+   "shows": 23
+  },
+  {
+   "state": "TX",
+   "shows": 19
+  },
+  {
+   "state": "NY",
+   "shows": 15
+  },
+  {
+   "state": "GA",
+   "shows": 14
+  },
+  {
+   "state": "IN",
+   "shows": 9
+  },
+  {
+   "state": "LA",
+   "shows": 8
+  },
+  {
+   "state": "CO",
+   "shows": 8
+  },
+  {
+   "state": "MA",
+   "shows": 6
+  },
+  {
+   "state": "TN",
+   "shows": 6
+  },
+  {
+   "state": "KY",
+   "shows": 4
+  },
+  {
+   "state": "DC",
+   "shows": 4
+  },
+  {
+   "state": "MN",
+   "shows": 3
+  },
+  {
+   "state": "OR",
+   "shows": 3
+  },
+  {
+   "state": "NJ",
+   "shows": 3
+  },
+  {
+   "state": "MI",
+   "shows": 3
+  },
+  {
+   "state": "PA",
+   "shows": 3
+  },
+  {
+   "state": "MO",
+   "shows": 2
+  },
+  {
+   "state": "NC",
+   "shows": 2
+  },
+  {
+   "state": "AZ",
+   "shows": 2
+  },
+  {
+   "state": "MD",
+   "shows": 2
+  },
+  {
+   "state": "NE",
+   "shows": 1
+  },
+  {
+   "state": "SD",
+   "shows": 1
+  },
+  {
+   "state": "WI",
+   "shows": 1
+  },
+  {
+   "state": "KS",
+   "shows": 1
+  },
+  {
+   "state": "OH",
+   "shows": 1
+  },
+  {
+   "state": "SC",
+   "shows": 1
+  },
+  {
+   "state": "AL",
+   "shows": 1
+  },
+  {
+   "state": "RI",
+   "shows": 1
+  },
+  {
+   "state": "WA",
+   "shows": 1
+  },
+  {
+   "state": "UT",
+   "shows": 1
+  }
+ ],
+ "months": [
+  {
+   "month": "January",
+   "shows": 26,
+   "total_nsf": 9208670
+  },
+  {
+   "month": "February",
+   "shows": 27,
+   "total_nsf": 8474259
+  },
+  {
+   "month": "March",
+   "shows": 35,
+   "total_nsf": 6068152
+  },
+  {
+   "month": "April",
+   "shows": 24,
+   "total_nsf": 4148777
+  },
+  {
+   "month": "May",
+   "shows": 24,
+   "total_nsf": 4405601
+  },
+  {
+   "month": "June",
+   "shows": 23,
+   "total_nsf": 3271264
+  },
+  {
+   "month": "July",
+   "shows": 12,
+   "total_nsf": 1614087
+  },
+  {
+   "month": "August",
+   "shows": 17,
+   "total_nsf": 7128420
+  },
+  {
+   "month": "September",
+   "shows": 14,
+   "total_nsf": 5695694
+  },
+  {
+   "month": "October",
+   "shows": 30,
+   "total_nsf": 6505076
+  },
+  {
+   "month": "November",
+   "shows": 19,
+   "total_nsf": 4099388
+  },
+  {
+   "month": "December",
+   "shows": 8,
+   "total_nsf": 1292550
+  }
+ ],
+ "organizers": [
+  {
+   "organizer": "Informa Markets",
+   "shows": 28
+  },
+  {
+   "organizer": "ANDMORE\u00ae",
+   "shows": 13
+  },
+  {
+   "organizer": "RX Global",
+   "shows": 12
+  },
+  {
+   "organizer": "Clarion Events Inc.",
+   "shows": 10
+  },
+  {
+   "organizer": "Questex",
+   "shows": 6
+  },
+  {
+   "organizer": "A. Fassano & Company",
+   "shows": 5
+  },
+  {
+   "organizer": "Unicomm, LLC",
+   "shows": 4
+  },
+  {
+   "organizer": "Informa",
+   "shows": 3
+  },
+  {
+   "organizer": "Informa Connect",
+   "shows": 3
+  },
+  {
+   "organizer": "Trifecta Collective LLC",
+   "shows": 3
+  },
+  {
+   "organizer": "Tradexpos Inc.",
+   "shows": 3
+  },
+  {
+   "organizer": "IDEAg Group",
+   "shows": 2
+  },
+  {
+   "organizer": "PMMI, The Association for Packaging and Processing Technologies",
+   "shows": 2
+  },
+  {
+   "organizer": "National Association of Broadcasters - NAB",
+   "shows": 2
+  },
+  {
+   "organizer": "Smith Bucklin",
+   "shows": 2
+  }
+ ]
+}

@@ -64,3 +64,12 @@ input[type="date"]::-webkit-calendar-picker-icon {
   filter: invert(0.85) sepia(1) saturate(5) hue-rotate(175deg);
   cursor: pointer;
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

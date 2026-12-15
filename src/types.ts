@@ -6,6 +6,9 @@ export interface EventContact {
   phone?: string;
   social?: string;
   manuallyAdded?: boolean;
+  emailVerified?: boolean;
+  emailStatus?: 'valid' | 'accept_all' | 'invalid' | 'unknown';
+  enrichedBy?: string[];
 }
 
 export interface ActionNote {
@@ -27,19 +30,28 @@ export interface ResearchResult {
   searchType?: 'event' | 'vendor';
   yearFounded?: string;
   isSandbox?: boolean;
+  // Show a vendor lead was sourced from (e.g. "NRF 2026")
+  show?: string;
 }
 
 export type ResponseOutcome = 'Interested' | 'Maybe' | 'Not Interested';
+
+export type PipelineStatus = 'Initial' | 'Contacted' | 'Responded' | 'Sold';
 
 export interface SavedEvent extends ResearchResult {
   eventId: string;
   projectId: string;
   userId: string;
   notes: string;
-  status: 'Initial' | 'Contacted' | 'Responded';
+  status: PipelineStatus;
   responseOutcome?: ResponseOutcome | null;
   contactMethod?: string;
   createdAt: any;
+  isClient?: boolean;
+  accountManagerId?: string;
+  accountManagerName?: string;
+  accountManagerEmail?: string;
+  soldAt?: any;
 }
 
 export interface Project {
@@ -57,9 +69,10 @@ export interface ResearchCueItem {
   searchType: 'event' | 'vendor';
   createdAt: any;
   isSandbox?: boolean;
+  show?: string;
 }
 
-export type Mode = 'browse' | 'research' | 'pipeline' | 'admin' | 'templates' | 'leaderboard';
+export type Mode = 'browse' | 'research' | 'pipeline' | 'admin' | 'templates' | 'leaderboard' | 'metrics' | 'traffic';
 
 export type UserRole = 'salesperson' | 'admin';
 
@@ -69,7 +82,9 @@ export interface UserProfile {
   displayName: string;
   photoURL?: string;
   role: UserRole;
-  createdAt: any;
+  createdAt?: any;
+  username?: string;
+  hasPasswordLogin?: boolean;
 }
 
 export interface ClaimedLead {
@@ -82,7 +97,15 @@ export interface ClaimedLead {
   claimedBy: string;
   claimedByName: string;
   claimedAt: any;
-  status: 'Initial' | 'Contacted' | 'Responded';
+  status: 'Initial' | 'Contacted' | 'Responded' | 'Sold' | 'Retired';
   responseOutcome?: ResponseOutcome | null;
   contactedAt?: any;
+  eventDate?: string;
+  show?: string;
+  isSold?: boolean;
+  isClient?: boolean;
+  accountManagerId?: string;
+  accountManagerName?: string;
+  accountManagerEmail?: string;
+  soldAt?: any;
 }

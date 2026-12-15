@@ -9,15 +9,14 @@ import PipelineMode from '@/src/components/PipelineMode';
 import AdminMode from '@/src/components/AdminMode';
 import TemplatesMode from '@/src/components/TemplatesMode';
 import LeaderboardMode from '@/src/components/LeaderboardMode';
+import WebsiteTrafficMode from '@/src/components/WebsiteTrafficMode';
+import { LoginView } from '@/src/components/LoginView';
 import { motion } from 'motion/react';
-import { LogIn, Zap } from 'lucide-react';
-import { signInWithGoogle } from '@/src/lib/firebase';
-// @ts-ignore
-import logo from '@/src/logo.png';
+import { Zap } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 
 const AppContent = () => {
-  const { user, loading } = useFirebase();
+  const { user, loading, profile } = useFirebase();
   const [mode, setMode] = useState<Mode>('browse');
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -33,28 +32,7 @@ const AppContent = () => {
   );
 
   if (!user) {
-    return (
-      <div className="flex h-screen w-full flex-col items-center justify-center bg-background p-4">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass max-w-md w-full p-8 rounded-3xl text-center glow-primary"
-        >
-          <div className="flex justify-center mb-6">
-            <img src={logo} alt="Druid Events Research Pipeline" className="h-16 w-auto object-contain" />
-          </div>
-          <h1 className="text-3xl font-bold mb-2 tracking-tight text-white">Druid Events Research Pipeline</h1>
-          <p className="text-gray-400 mb-8">AI-powered event intelligence and sales pipeline acceleration.</p>
-          <button 
-            onClick={signInWithGoogle}
-            className="w-full flex items-center justify-center gap-3 bg-white text-black py-4 rounded-xl font-semibold hover:bg-gray-100 transition-all active:scale-95"
-          >
-            <LogIn className="h-5 w-5" />
-            Sign in with Google
-          </button>
-        </motion.div>
-      </div>
-    );
+    return <LoginView />;
   }
 
   return (
@@ -108,6 +86,27 @@ const AppContent = () => {
             mode === 'leaderboard' ? "opacity-100 scale-100 z-10 pointer-events-auto" : "opacity-0 scale-95 z-0 pointer-events-none"
           )}>
             <LeaderboardMode />
+          </div>
+
+          {profile?.role === 'admin' && (
+            <div className={cn(
+              "flex-1 overflow-auto custom-scrollbar flex flex-col transition-all duration-300 absolute inset-6",
+              mode === 'traffic' ? "opacity-100 scale-100 z-10 pointer-events-auto" : "opacity-0 scale-95 z-0 pointer-events-none"
+            )}>
+              <WebsiteTrafficMode active={mode === 'traffic'} />
+            </div>
+          )}
+          <div className={cn(
+            "flex-1 overflow-auto custom-scrollbar flex flex-col transition-all duration-300 absolute inset-6",
+            mode === 'metrics' ? "opacity-100 scale-100 z-10 pointer-events-auto" : "opacity-0 scale-95 z-0 pointer-events-none"
+          )}>
+            <div className="flex-1 bg-zinc-950/40 border border-white/5 rounded-2xl overflow-hidden flex flex-col h-full relative">
+              <iframe
+                src="/metrics/event-metrics.html"
+                title="Event Market Intelligence"
+                className="w-full h-full border-none"
+              />
+            </div>
           </div>
         </div>
       </main>

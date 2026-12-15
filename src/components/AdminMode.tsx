@@ -6,7 +6,7 @@ import {
   Users, TrendingUp, CheckCircle, ChevronRight, Shield,
   ArrowLeft, Search, Filter, ExternalLink, Calendar, Globe,
   ChevronDown, ArrowUp, ArrowDown, SlidersHorizontal, ChevronUp, Clock, Mail, MessageSquare,
-  X, Lock, RotateCcw, Archive, ShieldAlert, Trash2, KeyRound, Copy, Check
+  X, Lock, RotateCcw, Archive, ShieldAlert, Trash2, KeyRound, Copy, Check, Crown
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -18,6 +18,7 @@ const STAGES = [
   { id: 'Initial',   label: 'Not Started' },
   { id: 'Contacted', label: 'Contacted' },
   { id: 'Responded', label: 'Responded' },
+  { id: 'Sold',      label: 'Sold (Client)' },
 ];
 
 // ─── Salesperson Detail View ────────────────────────────────────────────────
@@ -99,8 +100,8 @@ const SalespersonDetail: React.FC<DetailViewProps> = ({ user, onBack }) => {
       ));
       const matches = claimSnap.docs.filter(d =>
         isLeadMatch(
-          { eventName: event.eventName, website: event.website },
-          { eventName: d.data().eventName, website: d.data().website }
+          { eventName: event.eventName, website: event.website, eventDate: event.date, isClient: event.isClient, isSold: event.status === 'Sold' },
+          { eventName: d.data().eventName, website: d.data().website, eventDate: d.data().eventDate, isClient: d.data().isClient, isSold: d.data().isSold }
         )
       );
       await Promise.all(matches.map(d => updateDoc(d.ref, fields)));
@@ -113,16 +114,34 @@ const SalespersonDetail: React.FC<DetailViewProps> = ({ user, onBack }) => {
   const updateStatus = async (eventId: string, projectId: string, newStatus: SavedEvent['status']) => {
     try {
       const eventRef = doc(db, 'users', user.userId, 'projects', projectId, 'events', eventId);
+      const isSold = newStatus === 'Sold';
       const fields: any = { status: newStatus };
       if (newStatus !== 'Responded') fields.responseOutcome = null;
+      if (isSold) {
+        fields.isClient = true;
+        fields.accountManagerId = user.userId;
+        fields.accountManagerName = user.displayName || user.email || 'Account Manager';
+        fields.accountManagerEmail = user.email || '';
+        fields.soldAt = new Date().toISOString();
+      }
       await updateDoc(eventRef, fields);
       
       const event = events.find(e => e.eventId === eventId);
       if (event) {
-        await syncClaimedLeadStatus(event, { 
+        const syncData: any = { 
           status: newStatus, 
-          responseOutcome: newStatus !== 'Responded' ? null : event.responseOutcome ?? null 
-        });
+          responseOutcome: newStatus !== 'Responded' ? null : event.responseOutcome ?? null,
+          eventDate: event.date || null
+        };
+        if (isSold) {
+          syncData.isClient = true;
+          syncData.isSold = true;
+          syncData.accountManagerId = user.userId;
+          syncData.accountManagerName = user.displayName || user.email || 'Account Manager';
+          syncData.accountManagerEmail = user.email || '';
+          syncData.soldAt = new Date().toISOString();
+        }
+        await syncClaimedLeadStatus(event, syncData);
       }
     } catch (e) {
       console.error('Failed to update pipeline status:', e);
@@ -647,7 +666,7 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
   // Lead Manager Modal States
   const [isLeadManagerOpen, setIsLeadManagerOpen] = useState(false);
   const [managerSearch, setManagerSearch] = useState('');
-  const [managerStatusFilter, setManagerStatusFilter] = useState<'all' | 'claimed' | 'retired'>('all');
+  const [managerStatusFilter, setManagerStatusFilter] = useState<'all' | 'claimed' | 'retired' | 'sold'>('all');
   const [managerOwnerFilter, setManagerOwnerFilter] = useState<string>('all');
   const [selectionModeActive, setSelectionModeActive] = useState(false);
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
@@ -671,7 +690,7 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
   const getLeadsForUser = (userId: string) =>
     claimedLeads.filter(l => l.claimedBy === userId);
 
-  const handleUpdateLeadStatus = async (claimId: string, nextStatus: 'Claimed' | 'Retired' | 'Unclaimed') => {
+  const handleUpdateLeadStatus = async (claimId: string, nextStatus: 'Claimed' | 'Retired' | 'Unclaimed' | 'Sold') => {
     try {
       if (nextStatus === 'Unclaimed') {
         const confirmDelete = window.confirm("Are you sure you want to unclaim this lead? This will delete the claim record entirely, making it Available for anyone to claim.");
@@ -679,9 +698,19 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
           await deleteDoc(doc(db, 'claimed_leads', claimId));
         }
       } else if (nextStatus === 'Claimed') {
-        await updateDoc(doc(db, 'claimed_leads', claimId), { status: 'Initial' });
+        await updateDoc(doc(db, 'claimed_leads', claimId), { status: 'Initial', isSold: false, isClient: false });
       } else if (nextStatus === 'Retired') {
-        await updateDoc(doc(db, 'claimed_leads', claimId), { status: 'Retired' });
+        await updateDoc(doc(db, 'claimed_leads', claimId), { status: 'Retired', isSold: false, isClient: false });
+      } else if (nextStatus === 'Sold') {
+        const lead = claimedLeads.find(l => l.claimId === claimId);
+        await updateDoc(doc(db, 'claimed_leads', claimId), {
+          status: 'Sold',
+          isSold: true,
+          isClient: true,
+          soldAt: new Date().toISOString(),
+          accountManagerId: lead?.claimedBy,
+          accountManagerName: lead?.claimedByName || 'Account Manager'
+        });
       }
     } catch (e) {
       console.error("Failed to update claim status:", e);
@@ -717,7 +746,10 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
         const claimRef = doc(db, 'claimed_leads', claimId);
         await updateDoc(claimRef, {
           claimedBy: targetUser.userId,
-          claimedByName: targetUser.displayName || targetUser.email || 'Team Member'
+          claimedByName: targetUser.displayName || targetUser.email || 'Team Member',
+          accountManagerId: targetUser.userId,
+          accountManagerName: targetUser.displayName || targetUser.email || 'Team Member',
+          accountManagerEmail: targetUser.email || ''
         });
       }));
 
@@ -732,11 +764,13 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
 
   const filteredManagerLeads = useMemo(() => {
     return claimedLeads.filter(l => {
+      const isSold = l.isClient || l.isSold || l.status === 'Sold';
       const matchesSearch = !managerSearch || l.eventName.toLowerCase().includes(managerSearch.toLowerCase());
       const matchesStatus = managerStatusFilter === 'all' ||
+        (managerStatusFilter === 'sold' && isSold) ||
         (managerStatusFilter === 'retired' && l.status === 'Retired') ||
-        (managerStatusFilter === 'claimed' && l.status !== 'Retired');
-      const matchesOwner = managerOwnerFilter === 'all' || l.claimedBy === managerOwnerFilter;
+        (managerStatusFilter === 'claimed' && l.status !== 'Retired' && !isSold);
+      const matchesOwner = managerOwnerFilter === 'all' || l.claimedBy === managerOwnerFilter || l.accountManagerId === managerOwnerFilter;
       return matchesSearch && matchesStatus && matchesOwner;
     });
   }, [claimedLeads, managerSearch, managerStatusFilter, managerOwnerFilter]);
@@ -952,6 +986,7 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
                 >
                   <option value="all">All Statuses</option>
                   <option value="claimed">Active Claimed</option>
+                  <option value="sold">Sold Clients</option>
                   <option value="retired">Retired / Closed</option>
                 </select>
 
@@ -1001,17 +1036,20 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
             <div className="flex-1 overflow-y-auto custom-scrollbar mt-4 pr-1 space-y-2 select-text">
               {filteredManagerLeads.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 text-xs border border-dashed border-white/5 rounded-xl">
-                  No matching claimed or retired leads found in master database.
+                  No matching claimed, client, or retired leads found in master database.
                 </div>
               ) : (
                 filteredManagerLeads.map((lead) => {
                   const isRetired = lead.status === 'Retired';
+                  const isSoldClient = lead.isClient || lead.isSold || lead.status === 'Sold';
                   return (
                     <div
                       key={lead.claimId}
                       className={cn(
                         "p-4 rounded-xl border flex items-center justify-between gap-4 select-text transition-all",
-                        isRetired
+                        isSoldClient
+                          ? "border-emerald-500/40 bg-emerald-950/10 shadow-sm shadow-emerald-500/5"
+                          : isRetired
                           ? "border-red-500/50 bg-red-950/10 shadow-sm shadow-red-500/5"
                           : "border-white/5 bg-zinc-950/20 hover:border-white/10"
                       )}
@@ -1048,7 +1086,12 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-500 mt-0.5 select-text truncate">
-                            Owner: <strong className="text-slate-450 font-semibold">{lead.claimedByName || 'Unknown'}</strong> ({lead.claimedBy})
+                            Owner / AM: <strong className="text-slate-300 font-semibold">{lead.accountManagerName || lead.claimedByName || 'Unknown'}</strong> ({lead.accountManagerId || lead.claimedBy})
+                            {lead.soldAt && (
+                              <span className="text-emerald-400/80 ml-2 font-mono">
+                                • Sold: {new Date(lead.soldAt).toLocaleDateString()}
+                              </span>
+                            )}
                           </p>
                         </div>
                       </div>
@@ -1056,20 +1099,28 @@ const AdminMode: React.FC<AdminModeProps> = ({ activeProjectId = null }) => {
                       {/* Admin Controls */}
                       <div className="shrink-0 flex items-center gap-3 select-none">
                         {/* Status Badge indicator */}
-                        <span className={cn(
-                          "text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider",
-                          isRetired ? "bg-red-500/10 text-red-400 border border-red-500/25" : "bg-orange-500/10 text-orange-400 border border-orange-500/25"
-                        )}>
-                          {isRetired ? "Retired" : "Claimed"}
-                        </span>
+                        {isSoldClient ? (
+                          <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 flex items-center gap-1">
+                            <Crown className="w-2.5 h-2.5 text-emerald-400" />
+                            Client
+                          </span>
+                        ) : (
+                          <span className={cn(
+                            "text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider",
+                            isRetired ? "bg-red-500/10 text-red-400 border border-red-500/25" : "bg-orange-500/10 text-orange-400 border border-orange-500/25"
+                          )}>
+                            {isRetired ? "Retired" : "Claimed"}
+                          </span>
+                        )}
 
                         {/* Status Action Selector */}
                         <select
-                          value={isRetired ? 'Retired' : 'Claimed'}
+                          value={isSoldClient ? 'Sold' : isRetired ? 'Retired' : 'Claimed'}
                           onChange={e => handleUpdateLeadStatus(lead.claimId, e.target.value as any)}
                           className="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1 text-[10px] text-slate-300 outline-none focus:border-primary/50 cursor-pointer font-sans"
                         >
                           <option value="Claimed">Claimed</option>
+                          <option value="Sold">Sold (Client)</option>
                           <option value="Retired">Retired</option>
                           <option value="Unclaimed">Unclaimed (Delete)</option>
                         </select>
